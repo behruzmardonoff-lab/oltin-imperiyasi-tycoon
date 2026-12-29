@@ -2,10 +2,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   FlaskConical,
-  Microscope,
   Send,
   Sparkles,
 } from 'lucide-react';
+import { SPRITES } from '@/assets/sprites';
 import {
   balance,
   getExponentialCost,
@@ -170,8 +170,8 @@ export function LaboratoryScene() {
 
           {/* Prominent Golden Card to Purchase Own Assay Lab */}
           <div className="gold-card rounded-2xl p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/25 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
                   <Sparkles className="h-3 w-3" />
                   Bepul va avtomatik tahlil
@@ -186,7 +186,11 @@ export function LaboratoryScene() {
                   avtomatik tahlil qiladi.
                 </p>
               </div>
-              <Microscope className="h-8 w-8 shrink-0 text-amber-400" />
+              <img
+                src={SPRITES.assayLab}
+                alt="Shaxsiy Assay Laboratoriyasi"
+                className="h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]"
+              />
             </div>
 
             <button
@@ -201,11 +205,15 @@ export function LaboratoryScene() {
       ) : (
         /* AFTER PURCHASE: Automated Own Assay Lab Dashboard */
         <div className="gold-card rounded-2xl p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/25 text-amber-300">
-                <Microscope className="h-5 w-5" />
-              </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={SPRITES.assayLab}
+                alt="Shaxsiy Assay Laboratoriyasi"
+                className={`h-16 w-16 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)] ${
+                  lab.activeBatch ? 'sprite-work-hum' : ''
+                }`}
+              />
               <div>
                 <p className="flex items-center gap-1 text-xs font-extrabold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />

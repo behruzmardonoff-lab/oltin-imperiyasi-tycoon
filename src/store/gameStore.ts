@@ -32,6 +32,7 @@ import {
 } from '@/core';
 import type { SceneId } from '@/scenes';
 import { translateErrorUz, type BuyAmountMode } from '@/utils/format';
+import { playSfx, type SfxKind } from '@/utils/sfx';
 
 export const SAVE_STORAGE_KEY = 'oltin_imperiyasi_save_v1';
 
@@ -123,12 +124,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
   };
 
+  const triggerSfx = (kind: SfxKind) => {
+    playSfx(kind, get().soundEnabled);
+  };
+
   const applyAction = (
     result: ActionResult,
     successMessage?: string,
+    sfx: SfxKind = 'tap',
   ): ActionResult => {
     if (result.ok) {
       set({ game: result.state, lastError: null });
+      triggerSfx(sfx);
       if (successMessage) {
         pushToast(successMessage, 'success');
       }
@@ -169,6 +176,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (nextGame.laboratory.reportCounter > prevReportCount) {
         const latest = nextGame.laboratory.reports[0];
         if (latest) {
+          triggerSfx('goldDiscovery');
           pushToast(
             `Tahlil tayyor: ${latest.gradeGt.toFixed(2)} g/t (+$${latest.payoutUsd.toFixed(0)})`,
             'success',
@@ -177,17 +185,28 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
     },
 
-    setActiveScene: (activeScene) => set({ activeScene, activeModal: 'none' }),
-    selectSite: (selectedSiteId) =>
+    setActiveScene: (activeScene) => {
+      triggerSfx('tap');
+      set({ activeScene, activeModal: 'none' });
+    },
+    selectSite: (selectedSiteId) => {
+      triggerSfx('tap');
       set({
         selectedSiteId,
         activeScene: selectedSiteId ? 'field_site' : 'world_map',
         activeModal: 'none',
-      }),
-    setActiveModal: (activeModal) => set({ activeModal }),
+      });
+    },
+    setActiveModal: (activeModal) => {
+      triggerSfx('tap');
+      set({ activeModal });
+    },
     toggleSound: () =>
       set((s) => {
         const next = !s.soundEnabled;
+        if (next) {
+          playSfx('tap', true);
+        }
         return { soundEnabled: next };
       }),
     activateBoost2x: () => {
@@ -197,35 +216,41 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
       set({ boostRemainingSec: 60 });
+      triggerSfx('upgrade');
       pushToast('2x Tezlashtirish 60 soniyaga yoqildi!', 'success');
     },
-    dismissOfflineReport: () => set({ offlineReport: null }),
+    dismissOfflineReport: () => {
+      triggerSfx('goldDiscovery');
+      set({ offlineReport: null });
+    },
     pushToast,
     dismissToast: (id) =>
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-    buySite: (siteId) => applyAction(buySite(get().game, siteId), 'Yangi hudud sotib olindi!'),
+    buySite: (siteId) =>
+      applyAction(buySite(get().game, siteId), 'Yangi hudud sotib olindi!', 'upgrade'),
     startSurvey: (siteId) =>
-      applyAction(startSurvey(get().game, siteId), 'Geologik razvedka boshlandi!'),
+      applyAction(startSurvey(get().game, siteId), 'Geologik razvedka boshlandi!', 'tap'),
     assignRig: (siteId) =>
-      applyAction(assignRig(get().game, siteId), "Burg'ulash uskunasi biriktirildi!"),
+      applyAction(assignRig(get().game, siteId), "Burg'ulash uskunasi biriktirildi!", 'tap'),
     unassignRig: (siteId) =>
-      applyAction(unassignRig(get().game, siteId), "Burg'ulash uskunasi bo'shatildi."),
+      applyAction(unassignRig(get().game, siteId), "Burg'ulash uskunasi bo'shatildi.", 'tap'),
     buyDrillingRig: () =>
-      applyAction(buyDrillingRig(get().game), "Yangi burg'ulash uskunasi xarid qilindi!"),
+      applyAction(buyDrillingRig(get().game), "Yangi burg'ulash uskunasi xarid qilindi!", 'upgrade'),
     upgradeDrillingRigSpeed: () =>
-      applyAction(upgradeDrillingRigSpeed(get().game), "Burg'ulash tezligi oshirildi!"),
+      applyAction(upgradeDrillingRigSpeed(get().game), "Burg'ulash tezligi oshirildi!", 'upgrade'),
     repairStation: (stationId) =>
       applyAction(
         repairStation(get().game, stationId),
         stationId === 'coreCutting'
           ? "Kern Kesish Sexi ta'mirlandi!"
           : "2-Bosqichli Maydalash Sexi ta'mirlandi!",
+        'repair',
       ),
     upgradeWarehouse: () =>
-      applyAction(upgradeWarehouse(get().game), "Markaziy Ombor sig'imi kengaytirildi!"),
+      applyAction(upgradeWarehouse(get().game), "Markaziy Ombor sig'imi kengaytirildi!", 'upgrade'),
     upgradeStation: (stationId, kind) =>
-      applyAction(upgradeStation(get().game, stationId, kind), 'Sex kuchaytirildi!'),
+      applyAction(upgradeStation(get().game, stationId, kind), 'Sex kuchaytirildi!', 'upgrade'),
     upgradeStationBulk: (stationId, kind, mode) => {
       const targetSteps = mode === 'x1' ? 1 : mode === 'x10' ? 10 : 50;
       let current = get().game;
@@ -244,6 +269,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (bought > 0) {
         set({ game: current, lastError: null });
+        triggerSfx('upgrade');
         pushToast(`+${bought} daraja kuchaytirildi!`, 'success');
       } else {
         set({ lastError: lastReason ?? 'action_failed' });
@@ -251,20 +277,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       return bought;
     },
-    selectExternalLabTier: (tierId) => applyAction(selectExternalLabTier(get().game, tierId)),
-    setAutoPayExternal: (enabled) => applyAction(setAutoPayExternal(get().game, enabled)),
+    selectExternalLabTier: (tierId) =>
+      applyAction(selectExternalLabTier(get().game, tierId), undefined, 'tap'),
+    setAutoPayExternal: (enabled) =>
+      applyAction(setAutoPayExternal(get().game, enabled), undefined, 'tap'),
     submitExternalLabBatch: (tierId) =>
-      applyAction(submitExternalLabBatch(get().game, tierId), 'Konvertlar tahlilga yuborildi!'),
+      applyAction(submitExternalLabBatch(get().game, tierId), 'Konvertlar tahlilga yuborildi!', 'tap'),
     buyOwnLab: () =>
-      applyAction(buyOwnLab(get().game), 'Shaxsiy Assay Laboratoriyasi ochildi!'),
+      applyAction(buyOwnLab(get().game), 'Shaxsiy Assay Laboratoriyasi ochildi!', 'goldDiscovery'),
     upgradeOwnLab: () =>
-      applyAction(upgradeOwnLab(get().game), 'Laboratoriya darajasi oshirildi!'),
+      applyAction(upgradeOwnLab(get().game), 'Laboratoriya darajasi oshirildi!', 'upgrade'),
     openGoldQuarry: (siteId) =>
-      applyAction(openGoldQuarry(get().game, siteId), 'Oltin Karyeri ishga tushdi! (+$/s)'),
+      applyAction(openGoldQuarry(get().game, siteId), 'Oltin Karyeri ishga tushdi! (+$/s)', 'goldDiscovery'),
     upgradeKontoraRoom: (roomId) =>
-      applyAction(upgradeKontoraRoom(get().game, roomId), "Kontora bo'limi rivojlantirildi!"),
+      applyAction(upgradeKontoraRoom(get().game, roomId), "Kontora bo'limi rivojlantirildi!", 'upgrade'),
     sellRawCore: (amount) =>
-      applyAction(sellRawCore(get().game, amount), 'Xom kernlar favqulodda sotildi!'),
+      applyAction(sellRawCore(get().game, amount), 'Xom kernlar favqulodda sotildi!', 'tap'),
 
     saveToStorage: (nowMs = Date.now()) => {
       const storage = getSafeStorage();

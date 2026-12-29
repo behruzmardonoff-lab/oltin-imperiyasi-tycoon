@@ -6,6 +6,7 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
+import { SPRITES } from '@/assets/sprites';
 import {
   balance,
   getKontoraMultipliers,
@@ -121,14 +122,21 @@ export function KontoraScene() {
 
       {/* Cutaway HQ Building Blueprint Frame */}
       <div className="rounded-2xl border-2 border-slate-700/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 p-2.5 shadow-2xl">
-        {/* Roof Banner */}
-        <div className="mb-2.5 flex items-center justify-between rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2">
-          <span className="text-xs font-black uppercase tracking-wider text-amber-300">
-            OLTIN IMPERIYASI HQ
-          </span>
-          <span className="text-[10px] font-bold text-slate-300">
-            4 ta bo'lim
-          </span>
+        {/* Roof Banner + 2.5D Isometric Kontora HQ Sprite */}
+        <div className="mb-2.5 flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+          <div>
+            <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+              OLTIN IMPERIYASI HQ
+            </span>
+            <p className="mt-0.5 text-[10px] font-medium text-slate-300">
+              4 ta boshqaruv bo'limi
+            </p>
+          </div>
+          <img
+            src={SPRITES.kontoraHq}
+            alt="Oltin Imperiyasi Kontora"
+            className="h-14 w-14 shrink-0 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.75)]"
+          />
         </div>
 
         {/* 4 Distinct Cutaway Room Cards */}

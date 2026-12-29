@@ -3,10 +3,10 @@ import {
   ArrowLeft,
   Cog,
   Hammer,
-  Package,
   Scissors,
   Wrench,
 } from 'lucide-react';
+import { SPRITES } from '@/assets/sprites';
 import {
   balance,
   getCoreCuttingStats,
@@ -150,11 +150,13 @@ export function ProcessingBaseScene() {
 
       {/* Central Core Sample Warehouse (Top-center compound visual) */}
       <div className="gold-card rounded-2xl p-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
-              <Package className="h-4 w-4" />
-            </div>
+            <img
+              src={SPRITES.coreWarehouse}
+              alt="Markaziy Kern Ombori"
+              className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.75)]"
+            />
             <div>
               <h2 className="text-xs font-extrabold text-white">
                 Markaziy Kern Ombori (Lv.{game.warehouse.level})
@@ -233,13 +235,13 @@ export function ProcessingBaseScene() {
           <div>
             <div className="flex items-center gap-1.5">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                   game.coreCutting.broken
                     ? 'bg-orange-500/20 text-orange-400'
                     : 'bg-sky-500/20 text-sky-400'
                 }`}
               >
-                <Scissors className="h-4 w-4" />
+                <Scissors className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
                 <h3 className="truncate text-[11px] font-extrabold text-white">
@@ -251,16 +253,31 @@ export function ProcessingBaseScene() {
               </div>
             </div>
 
+            {/* 2.5D Isometric Core Cutting Sprite */}
+            <div className="mt-2 flex h-20 items-center justify-center rounded-xl bg-slate-950/60 p-1">
+              <img
+                src={SPRITES.coreCutting}
+                alt="Kern Kesish Sexi"
+                className={`h-full w-auto object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.75)] transition-all duration-300 ${
+                  game.coreCutting.broken
+                    ? 'sprite-broken'
+                    : game.coreCutting.activeBatch > 0
+                      ? 'sprite-work-hum'
+                      : ''
+                }`}
+              />
+            </div>
+
             {game.coreCutting.broken ? (
-              <div className="mt-3 flex flex-col items-center rounded-xl border border-orange-500/40 bg-orange-950/30 p-3 text-center">
-                <Wrench className="h-6 w-6 text-orange-400" />
-                <p className="mt-1.5 text-[10px] text-orange-200">
+              <div className="mt-2 flex flex-col items-center rounded-xl border border-orange-500/40 bg-orange-950/30 p-2.5 text-center">
+                <Wrench className="h-4 w-4 text-orange-400" />
+                <p className="mt-1 text-[10px] text-orange-200">
                   Arra dastgohi ishdan chiqqan.
                 </p>
                 <button
                   type="button"
                   onClick={() => repairStation('coreCutting')}
-                  className="repair-glow mt-3 w-full rounded-xl bg-orange-500 py-2.5 text-xs font-black text-slate-950 active:scale-95"
+                  className="repair-glow mt-2 w-full rounded-xl bg-orange-500 py-2 text-xs font-black text-slate-950 active:scale-95"
                 >
                   Ta'mirlash ({formatMoney(balance.stations.coreCutting.repairCost)})
                 </button>
@@ -268,7 +285,7 @@ export function ProcessingBaseScene() {
             ) : (
               <>
                 {/* Live Progress Bar */}
-                <div className="mt-2.5 rounded-lg bg-slate-950/80 p-2">
+                <div className="mt-2 rounded-lg bg-slate-950/80 p-2">
                   <div className="flex justify-between text-[9px] font-bold text-slate-300">
                     <span>Partiya: {game.coreCutting.activeBatch}</span>
                     <span>{cuttingPct}%</span>
@@ -312,13 +329,13 @@ export function ProcessingBaseScene() {
           <div>
             <div className="flex items-center gap-1.5">
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
                   game.crushing.broken
                     ? 'bg-orange-500/20 text-orange-400'
                     : 'bg-amber-500/20 text-amber-400'
                 }`}
               >
-                <Hammer className="h-4 w-4" />
+                <Hammer className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
                 <h3 className="truncate text-[11px] font-extrabold text-white">
@@ -330,16 +347,32 @@ export function ProcessingBaseScene() {
               </div>
             </div>
 
+            {/* 2.5D Isometric 2-Stage Crusher Sprite */}
+            <div className="mt-2 flex h-20 items-center justify-center rounded-xl bg-slate-950/60 p-1">
+              <img
+                src={SPRITES.crusherTwoStage}
+                alt="2-Bosqichli Maydalash Sexi"
+                className={`h-full w-auto object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.75)] transition-all duration-300 ${
+                  game.crushing.broken
+                    ? 'sprite-broken'
+                    : game.crushing.jawActiveBatch > 0 ||
+                        game.crushing.pulverizerActiveBatch > 0
+                      ? 'sprite-work-hum'
+                      : ''
+                }`}
+              />
+            </div>
+
             {game.crushing.broken ? (
-              <div className="mt-3 flex flex-col items-center rounded-xl border border-orange-500/40 bg-orange-950/30 p-3 text-center">
-                <Cog className="h-6 w-6 text-orange-400" />
-                <p className="mt-1.5 text-[10px] text-orange-200">
+              <div className="mt-2 flex flex-col items-center rounded-xl border border-orange-500/40 bg-orange-950/30 p-2.5 text-center">
+                <Cog className="h-4 w-4 text-orange-400" />
+                <p className="mt-1 text-[10px] text-orange-200">
                   Jag'li maydalagich va pulverizator buzilgan.
                 </p>
                 <button
                   type="button"
                   onClick={() => repairStation('crushing')}
-                  className="repair-glow mt-3 w-full rounded-xl bg-orange-500 py-2.5 text-xs font-black text-slate-950 active:scale-95"
+                  className="repair-glow mt-2 w-full rounded-xl bg-orange-500 py-2 text-xs font-black text-slate-950 active:scale-95"
                 >
                   Ta'mirlash ({formatMoney(balance.stations.crushing.repairCost)})
                 </button>
