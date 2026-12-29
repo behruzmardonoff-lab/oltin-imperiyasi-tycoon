@@ -17,13 +17,21 @@
     "type": "git",
     "url": "git+https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon.git"
   },
-  "keywords": ["idle-tycoon", "game", "react", "typescript", "capacitor", "zustand"],
+  "keywords": [
+    "idle-tycoon",
+    "game",
+    "react",
+    "typescript",
+    "capacitor",
+    "zustand"
+  ],
   "bugs": {
     "url": "https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon/issues"
   },
   "homepage": "https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon#readme",
   "dependencies": {
     "@capacitor/core": "^9.2.1",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"
