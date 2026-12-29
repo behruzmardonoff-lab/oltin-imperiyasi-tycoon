@@ -5,7 +5,7 @@ import { useGameStore } from '@/store';
  * Full 5-screen game UI will be implemented after foundational docs and core engine.
  */
 export function App() {
-  const cash = useGameStore((s) => s.cash);
+  const cash = useGameStore((s) => s.game.cash);
   const activeScene = useGameStore((s) => s.activeScene);
 
   return (

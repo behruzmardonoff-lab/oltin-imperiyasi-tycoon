@@ -3,6 +3,7 @@
     "version": "0.1.0",
     "currencySymbol": "$",
     "tickIntervalMs": 100,
+    "autoSaveIntervalMs": 10000,
     "offlineMaxHours": 8,
     "offlineEfficiency": 0.75,
     "goldSpotPricePerGram": 85
@@ -14,7 +15,8 @@
     "coreCuttingBroken": true,
     "crushingBroken": true,
     "warehouseLevel": 1,
-    "ownsLab": false
+    "ownsLab": false,
+    "geologistsLevel": 1
   },
   "softLockProtection": {
     "emergencyRawCoreSellPrice": 18,
