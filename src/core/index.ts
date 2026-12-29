@@ -1,9 +1,7 @@
-import rawBalance from '@/config/balance.json';
-
-export type BalanceConfig = typeof rawBalance;
-
-/**
- * Typed access to the single source of truth for all game balance numbers.
- * Pure TypeScript — zero React or DOM imports.
- */
-export const balance: BalanceConfig = rawBalance;
+export * from './types';
+export * from './balance';
+export * from './state';
+export * from './engine';
+export * from './actions';
+export * from './offline';
+export * from './serializer';
