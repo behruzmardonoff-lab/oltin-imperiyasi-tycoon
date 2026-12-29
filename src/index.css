@@ -32,12 +32,56 @@
   animation: repairPulse 2s ease-in-out infinite;
 }
 
+.sprite-broken {
+  filter: grayscale(0.88) sepia(0.28) brightness(0.68) contrast(0.92);
+  opacity: 0.85;
+}
+
+.sprite-bob-drill {
+  animation: drillBob 0.55s ease-in-out infinite;
+}
+
+.sprite-truck-drive {
+  animation: truckBounce 0.45s ease-in-out infinite;
+}
+
+.sprite-work-hum {
+  animation: workHum 1.2s ease-in-out infinite;
+}
+
 @keyframes repairPulse {
   0%, 100% {
     box-shadow: 0 0 14px rgba(249, 115, 22, 0.45), inset 0 1px 0 rgba(255, 237, 213, 0.35);
   }
   50% {
     box-shadow: 0 0 24px rgba(249, 115, 22, 0.8), inset 0 1px 0 rgba(255, 237, 213, 0.45);
+  }
+}
+
+@keyframes drillBob {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.015);
+  }
+}
+
+@keyframes truckBounce {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes workHum {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
   }
 }
 

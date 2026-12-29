@@ -1,14 +1,10 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import {
-  Building2,
   Compass,
-  Factory,
-  FlaskConical,
   Lock,
-  Pickaxe,
-  Truck,
   Wrench,
 } from 'lucide-react';
+import { SPRITES } from '@/assets/sprites';
 import { balance, getSiteQuarryIncomePerSec } from '@/core';
 import { useGameStore } from '@/store';
 import { formatMoney, formatRate } from '@/utils/format';
@@ -158,7 +154,7 @@ export function WorldMapScene() {
             />
           </svg>
 
-          {/* Animated Logistics Trucks moving along active routes */}
+          {/* Animated Logistics Trucks (core_truck.png) moving along active routes */}
           {game.trucks
             .filter((t) => t.route !== 'idle')
             .map((truck) => {
@@ -172,6 +168,7 @@ export function WorldMapScene() {
               const t = truck.returning ? 1 - truck.progress : truck.progress;
               const x = startPos.x + (endPos.x - startPos.x) * t;
               const y = startPos.y + (endPos.y - startPos.y) * t;
+              const movingLeft = (endPos.x - startPos.x) * (truck.returning ? -1 : 1) < 0;
 
               return (
                 <div
@@ -179,10 +176,16 @@ export function WorldMapScene() {
                   style={{ left: `${x}%`, top: `${y}%` }}
                   className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
                 >
-                  <div className="flex items-center gap-0.5 rounded-full border border-amber-400/80 bg-slate-950/90 px-1.5 py-0.5 shadow-lg shadow-amber-500/30">
-                    <Truck className="h-3 w-3 text-amber-400" />
+                  <div className="sprite-truck-drive relative flex items-center justify-center">
+                    <img
+                      src={SPRITES.coreTruck}
+                      alt="Yuk mashinasi"
+                      className={`h-8 w-8 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)] ${
+                        movingLeft ? '-scale-x-100' : ''
+                      }`}
+                    />
                     {truck.cargoAmount > 0 && (
-                      <span className="text-[9px] font-black text-amber-200">
+                      <span className="absolute -top-1 -right-1 rounded-full border border-amber-300 bg-slate-950/95 px-1 text-[8px] font-black text-amber-300">
                         {truck.cargoAmount}
                       </span>
                     )}
@@ -252,18 +255,34 @@ export function WorldMapScene() {
                 }}
                 className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center active:scale-95"
               >
-                <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-2xl border-2 shadow-lg transition group-hover:scale-105 ${pinColor}`}
-                >
-                  {site.status === 'locked' ? (
-                    <Lock className="h-4 w-4" />
-                  ) : site.status === 'quarry_active' ? (
-                    <Pickaxe className="h-4 w-4" />
-                  ) : (
-                    <Compass className="h-4 w-4" />
-                  )}
-                </div>
-                <span className="mt-1 whitespace-nowrap rounded-md bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow">
+                {site.status === 'quarry_active' ? (
+                  <img
+                    src={SPRITES.goldQuarry}
+                    alt={siteCfg.nameUz}
+                    className="h-12 w-12 object-contain drop-shadow-[0_4px_10px_rgba(245,158,11,0.5)] transition group-hover:scale-110"
+                  />
+                ) : site.status === 'drilling' || site.status === 'surveyed' || site.status === 'assay_pending' ? (
+                  <img
+                    src={SPRITES.drillingRig}
+                    alt={siteCfg.nameUz}
+                    className={`h-11 w-11 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.85)] transition group-hover:scale-110 ${
+                      site.status === 'drilling' && site.assignedRigCount > 0
+                        ? 'sprite-bob-drill'
+                        : ''
+                    }`}
+                  />
+                ) : (
+                  <div
+                    className={`flex h-9 w-9 items-center justify-center rounded-2xl border-2 shadow-lg transition group-hover:scale-105 ${pinColor}`}
+                  >
+                    {site.status === 'locked' ? (
+                      <Lock className="h-4 w-4" />
+                    ) : (
+                      <Compass className="h-4 w-4" />
+                    )}
+                  </div>
+                )}
+                <span className="mt-0.5 whitespace-nowrap rounded-md bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow">
                   {siteCfg.nameUz}
                 </span>
                 <span
@@ -289,7 +308,7 @@ export function WorldMapScene() {
           <button
             type="button"
             onClick={() => setActiveScene('processing_base')}
-            className="metallic-panel relative flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-center transition hover:border-amber-400/60 active:scale-95"
+            className="metallic-panel relative flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-2 text-center transition hover:border-amber-400/60 active:scale-95"
           >
             {brokenWorkshopsCount > 0 && (
               <span className="repair-glow absolute -top-1.5 -right-1 flex items-center gap-0.5 rounded-full bg-orange-500 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
@@ -297,9 +316,11 @@ export function WorldMapScene() {
                 {brokenWorkshopsCount}
               </span>
             )}
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
-              <Factory className="h-4 w-4" />
-            </div>
+            <img
+              src={SPRITES.coreWarehouse}
+              alt="1. Baza"
+              className="h-10 w-10 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]"
+            />
             <span className="text-[11px] font-extrabold text-white">1. Baza</span>
             <span className="text-[9px] text-slate-400">
               {game.warehouse.rawCores + game.warehouse.cutCores + game.warehouse.envelopes} namuna
@@ -310,21 +331,25 @@ export function WorldMapScene() {
           <button
             type="button"
             onClick={() => setActiveScene('laboratory')}
-            className="metallic-panel relative flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-center transition hover:border-amber-400/60 active:scale-95"
+            className="metallic-panel relative flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-2 text-center transition hover:border-amber-400/60 active:scale-95"
           >
             {game.laboratory.envelopesInLab > 0 && (
               <span className="absolute -top-1.5 -right-1 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black text-slate-950">
                 {game.laboratory.envelopesInLab}
               </span>
             )}
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500/20 text-sky-400">
-              <FlaskConical className="h-4 w-4" />
-            </div>
+            <img
+              src={SPRITES.assayLab}
+              alt="2. Laboratoriya"
+              className={`h-10 w-10 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)] ${
+                game.laboratory.ownLab.owned ? '' : 'opacity-80 saturate-75'
+              }`}
+            />
             <span className="text-[11px] font-extrabold text-white">
               2. Laboratoriya
             </span>
             <span className="text-[9px] text-slate-400">
-              {game.laboratory.ownLab.owned ? "Shaxsiy Lab" : 'Tashqi tahlil'}
+              {game.laboratory.ownLab.owned ? 'Shaxsiy Lab' : 'Tashqi tahlil'}
             </span>
           </button>
 
@@ -332,11 +357,13 @@ export function WorldMapScene() {
           <button
             type="button"
             onClick={() => setActiveScene('kontora')}
-            className="metallic-panel flex flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2.5 text-center transition hover:border-amber-400/60 active:scale-95"
+            className="metallic-panel flex flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-2 text-center transition hover:border-amber-400/60 active:scale-95"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-              <Building2 className="h-4 w-4" />
-            </div>
+            <img
+              src={SPRITES.kontoraHq}
+              alt="3. Kontora"
+              className="h-10 w-10 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]"
+            />
             <span className="text-[11px] font-extrabold text-white">
               3. Kontora
             </span>

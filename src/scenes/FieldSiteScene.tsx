@@ -9,6 +9,7 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
+import { SPRITES } from '@/assets/sprites';
 import {
   balance,
   getAvailableRigCount,
@@ -69,6 +70,8 @@ export function FieldSiteScene() {
     site.latestAssayReport !== null;
 
   const quarryIncome = getSiteQuarryIncomePerSec(game, siteCfg.id);
+  const isActivelyDrilling =
+    site.status === 'drilling' && site.assignedRigCount > 0;
 
   return (
     <div className="no-scrollbar flex h-full w-full flex-col gap-3 overflow-y-auto bg-slate-950 p-3">
@@ -90,23 +93,36 @@ export function FieldSiteScene() {
         </div>
       </div>
 
-      {/* Site Hero Card */}
+      {/* Site Hero Card with 2.5D Isometric Sprite */}
       <div className="gold-card rounded-2xl p-3.5">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-amber-500/30 bg-slate-950/60 p-1.5">
+            <img
+              src={
+                site.status === 'quarry_active'
+                  ? SPRITES.goldQuarry
+                  : SPRITES.drillingRig
+              }
+              alt={siteCfg.nameUz}
+              className={`h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)] ${
+                site.status === 'locked'
+                  ? 'sprite-broken'
+                  : isActivelyDrilling
+                    ? 'sprite-bob-drill'
+                    : ''
+              }`}
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-wider text-amber-300/80">
               Maqsadli chuqurlik
             </p>
             <p className="text-lg font-black text-white">
               {site.drilledMeters.toFixed(1)}m / {siteCfg.targetDepthMeters}m
             </p>
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Kutilayotgan oltin
-            </p>
-            <p className="text-sm font-extrabold text-amber-300">
-              {siteCfg.gradeRangeGt.min}–{siteCfg.gradeRangeGt.max} g/t
+            <p className="mt-0.5 text-[11px] font-semibold text-amber-300">
+              Kutilayotgan: {siteCfg.gradeRangeGt.min}–{siteCfg.gradeRangeGt.max} g/t
             </p>
           </div>
         </div>

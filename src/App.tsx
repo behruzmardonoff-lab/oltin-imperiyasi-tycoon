@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { balance } from '@/core';
 import { startAutoSave, stopAutoSave, useGameStore } from '@/store';
 import {
@@ -21,6 +23,11 @@ export function App() {
   const saveToStorage = useGameStore((s) => s.saveToStorage);
 
   useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: '#060b16' }).catch(() => {});
+    }
+
     loadFromStorage();
     startAutoSave();
 
