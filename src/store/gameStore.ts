@@ -31,8 +31,17 @@ import {
   type StationUpgradeKind,
 } from '@/core';
 import type { SceneId } from '@/scenes';
+import { translateErrorUz, type BuyAmountMode } from '@/utils/format';
 
 export const SAVE_STORAGE_KEY = 'oltin_imperiyasi_save_v1';
+
+export type ActiveModal = 'none' | 'quests' | 'settings';
+
+export interface ToastItem {
+  id: number;
+  message: string;
+  tone: 'success' | 'warning' | 'error' | 'info';
+}
 
 function getSafeStorage(): Storage | null {
   try {
@@ -45,20 +54,31 @@ function getSafeStorage(): Storage | null {
   return null;
 }
 
+let toastSeq = 1;
+
 export interface GameStoreState {
   game: GameState;
   activeScene: SceneId;
   selectedSiteId: string | null;
+  activeModal: ActiveModal;
+  soundEnabled: boolean;
+  boostRemainingSec: number;
   offlineReport: OfflineEarningsReport | null;
+  toasts: ToastItem[];
   lastError: string | null;
 
   // Simulation loop
   tick: (dtSeconds: number, nowMs?: number) => void;
 
-  // Navigation
+  // Navigation & UI
   setActiveScene: (scene: SceneId) => void;
   selectSite: (siteId: string | null) => void;
+  setActiveModal: (modal: ActiveModal) => void;
+  toggleSound: () => void;
+  activateBoost2x: () => void;
   dismissOfflineReport: () => void;
+  pushToast: (message: string, tone?: ToastItem['tone']) => void;
+  dismissToast: (id: number) => void;
 
   // Player actions
   buySite: (siteId: string) => ActionResult;
@@ -70,6 +90,11 @@ export interface GameStoreState {
   repairStation: (stationId: StationId) => ActionResult;
   upgradeWarehouse: () => ActionResult;
   upgradeStation: (stationId: StationId, kind: StationUpgradeKind) => ActionResult;
+  upgradeStationBulk: (
+    stationId: StationId,
+    kind: StationUpgradeKind,
+    mode: BuyAmountMode,
+  ) => number;
   selectExternalLabTier: (tierId: string) => ActionResult;
   setAutoPayExternal: (enabled: boolean) => ActionResult;
   submitExternalLabBatch: (tierId?: string) => ActionResult;
@@ -86,11 +111,30 @@ export interface GameStoreState {
 }
 
 export const useGameStore = create<GameStoreState>((set, get) => {
-  const applyAction = (result: ActionResult): ActionResult => {
+  const pushToast = (message: string, tone: ToastItem['tone'] = 'info') => {
+    const id = toastSeq++;
+    set((s) => ({
+      toasts: [...s.toasts.slice(-2), { id, message, tone }],
+    }));
+    if (typeof setTimeout !== 'undefined') {
+      setTimeout(() => {
+        set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+      }, 2800);
+    }
+  };
+
+  const applyAction = (
+    result: ActionResult,
+    successMessage?: string,
+  ): ActionResult => {
     if (result.ok) {
       set({ game: result.state, lastError: null });
+      if (successMessage) {
+        pushToast(successMessage, 'success');
+      }
     } else {
       set({ lastError: result.reason ?? 'action_failed' });
+      pushToast(translateErrorUz(result.reason), 'error');
     }
     return result;
   };
@@ -99,44 +143,128 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     game: createInitialState(),
     activeScene: 'world_map',
     selectedSiteId: null,
+    activeModal: 'none',
+    soundEnabled: true,
+    boostRemainingSec: 0,
     offlineReport: null,
+    toasts: [],
     lastError: null,
 
     tick: (dtSeconds, nowMs = Date.now()) => {
-      set((s) => ({
-        game: tick(s.game, dtSeconds, Math.random, nowMs),
-      }));
+      const prev = get();
+      const isBoosted = prev.boostRemainingSec > 0;
+      const effectiveDt = isBoosted ? dtSeconds * 2 : dtSeconds;
+      const nextBoost = isBoosted
+        ? Math.max(0, prev.boostRemainingSec - dtSeconds)
+        : 0;
+
+      const prevReportCount = prev.game.laboratory.reportCounter;
+      const nextGame = tick(prev.game, effectiveDt, Math.random, nowMs);
+
+      set({
+        game: nextGame,
+        boostRemainingSec: nextBoost,
+      });
+
+      if (nextGame.laboratory.reportCounter > prevReportCount) {
+        const latest = nextGame.laboratory.reports[0];
+        if (latest) {
+          pushToast(
+            `Tahlil tayyor: ${latest.gradeGt.toFixed(2)} g/t (+$${latest.payoutUsd.toFixed(0)})`,
+            'success',
+          );
+        }
+      }
     },
 
-    setActiveScene: (activeScene) => set({ activeScene }),
+    setActiveScene: (activeScene) => set({ activeScene, activeModal: 'none' }),
     selectSite: (selectedSiteId) =>
       set({
         selectedSiteId,
         activeScene: selectedSiteId ? 'field_site' : 'world_map',
+        activeModal: 'none',
       }),
+    setActiveModal: (activeModal) => set({ activeModal }),
+    toggleSound: () =>
+      set((s) => {
+        const next = !s.soundEnabled;
+        return { soundEnabled: next };
+      }),
+    activateBoost2x: () => {
+      const current = get().boostRemainingSec;
+      if (current > 0) {
+        pushToast(`2x Tezlashtirish faol (${Math.ceil(current)}s qoldi)`, 'info');
+        return;
+      }
+      set({ boostRemainingSec: 60 });
+      pushToast('2x Tezlashtirish 60 soniyaga yoqildi!', 'success');
+    },
     dismissOfflineReport: () => set({ offlineReport: null }),
+    pushToast,
+    dismissToast: (id) =>
+      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 
-    buySite: (siteId) => applyAction(buySite(get().game, siteId)),
-    startSurvey: (siteId) => applyAction(startSurvey(get().game, siteId)),
-    assignRig: (siteId) => applyAction(assignRig(get().game, siteId)),
-    unassignRig: (siteId) => applyAction(unassignRig(get().game, siteId)),
-    buyDrillingRig: () => applyAction(buyDrillingRig(get().game)),
-    upgradeDrillingRigSpeed: () => applyAction(upgradeDrillingRigSpeed(get().game)),
-    repairStation: (stationId) => applyAction(repairStation(get().game, stationId)),
-    upgradeWarehouse: () => applyAction(upgradeWarehouse(get().game)),
+    buySite: (siteId) => applyAction(buySite(get().game, siteId), 'Yangi hudud sotib olindi!'),
+    startSurvey: (siteId) =>
+      applyAction(startSurvey(get().game, siteId), 'Geologik razvedka boshlandi!'),
+    assignRig: (siteId) =>
+      applyAction(assignRig(get().game, siteId), "Burg'ulash uskunasi biriktirildi!"),
+    unassignRig: (siteId) =>
+      applyAction(unassignRig(get().game, siteId), "Burg'ulash uskunasi bo'shatildi."),
+    buyDrillingRig: () =>
+      applyAction(buyDrillingRig(get().game), "Yangi burg'ulash uskunasi xarid qilindi!"),
+    upgradeDrillingRigSpeed: () =>
+      applyAction(upgradeDrillingRigSpeed(get().game), "Burg'ulash tezligi oshirildi!"),
+    repairStation: (stationId) =>
+      applyAction(
+        repairStation(get().game, stationId),
+        stationId === 'coreCutting'
+          ? "Kern Kesish Sexi ta'mirlandi!"
+          : "2-Bosqichli Maydalash Sexi ta'mirlandi!",
+      ),
+    upgradeWarehouse: () =>
+      applyAction(upgradeWarehouse(get().game), "Markaziy Ombor sig'imi kengaytirildi!"),
     upgradeStation: (stationId, kind) =>
-      applyAction(upgradeStation(get().game, stationId, kind)),
-    selectExternalLabTier: (tierId) =>
-      applyAction(selectExternalLabTier(get().game, tierId)),
-    setAutoPayExternal: (enabled) =>
-      applyAction(setAutoPayExternal(get().game, enabled)),
+      applyAction(upgradeStation(get().game, stationId, kind), 'Sex kuchaytirildi!'),
+    upgradeStationBulk: (stationId, kind, mode) => {
+      const targetSteps = mode === 'x1' ? 1 : mode === 'x10' ? 10 : 50;
+      let current = get().game;
+      let bought = 0;
+      let lastReason: string | undefined;
+
+      for (let i = 0; i < targetSteps; i++) {
+        const res = upgradeStation(current, stationId, kind);
+        if (!res.ok) {
+          lastReason = res.reason;
+          break;
+        }
+        current = res.state;
+        bought += 1;
+      }
+
+      if (bought > 0) {
+        set({ game: current, lastError: null });
+        pushToast(`+${bought} daraja kuchaytirildi!`, 'success');
+      } else {
+        set({ lastError: lastReason ?? 'action_failed' });
+        pushToast(translateErrorUz(lastReason), 'error');
+      }
+      return bought;
+    },
+    selectExternalLabTier: (tierId) => applyAction(selectExternalLabTier(get().game, tierId)),
+    setAutoPayExternal: (enabled) => applyAction(setAutoPayExternal(get().game, enabled)),
     submitExternalLabBatch: (tierId) =>
-      applyAction(submitExternalLabBatch(get().game, tierId)),
-    buyOwnLab: () => applyAction(buyOwnLab(get().game)),
-    upgradeOwnLab: () => applyAction(upgradeOwnLab(get().game)),
-    openGoldQuarry: (siteId) => applyAction(openGoldQuarry(get().game, siteId)),
-    upgradeKontoraRoom: (roomId) => applyAction(upgradeKontoraRoom(get().game, roomId)),
-    sellRawCore: (amount) => applyAction(sellRawCore(get().game, amount)),
+      applyAction(submitExternalLabBatch(get().game, tierId), 'Konvertlar tahlilga yuborildi!'),
+    buyOwnLab: () =>
+      applyAction(buyOwnLab(get().game), 'Shaxsiy Assay Laboratoriyasi ochildi!'),
+    upgradeOwnLab: () =>
+      applyAction(upgradeOwnLab(get().game), 'Laboratoriya darajasi oshirildi!'),
+    openGoldQuarry: (siteId) =>
+      applyAction(openGoldQuarry(get().game, siteId), 'Oltin Karyeri ishga tushdi! (+$/s)'),
+    upgradeKontoraRoom: (roomId) =>
+      applyAction(upgradeKontoraRoom(get().game, roomId), "Kontora bo'limi rivojlantirildi!"),
+    sellRawCore: (amount) =>
+      applyAction(sellRawCore(get().game, amount), 'Xom kernlar favqulodda sotildi!'),
 
     saveToStorage: (nowMs = Date.now()) => {
       const storage = getSafeStorage();
@@ -180,9 +308,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         game: createInitialState(),
         activeScene: 'world_map',
         selectedSiteId: null,
+        activeModal: 'none',
+        boostRemainingSec: 0,
         offlineReport: null,
         lastError: null,
       });
+      pushToast("O'yin boshidan boshlandi.", 'info');
     },
   };
 });

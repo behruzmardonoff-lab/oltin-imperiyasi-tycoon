@@ -1,0 +1,221 @@
+import {
+  ArrowLeft,
+  BadgeDollarSign,
+  Compass,
+  Lock,
+  Truck,
+  Users,
+} from 'lucide-react';
+import {
+  balance,
+  getKontoraMultipliers,
+  getKontoraRoomUpgradeCost,
+  type KontoraRoomId,
+} from '@/core';
+import { useGameStore } from '@/store';
+import { formatMoney } from '@/utils/format';
+
+export function KontoraScene() {
+  const game = useGameStore((s) => s.game);
+  const setActiveScene = useGameStore((s) => s.setActiveScene);
+  const upgradeKontoraRoom = useGameStore((s) => s.upgradeKontoraRoom);
+
+  const mult = getKontoraMultipliers(game);
+
+  const rooms: Array<{
+    id: KontoraRoomId;
+    titleUz: string;
+    subtitleUz: string;
+    level: number;
+    maxLevel: number;
+    icon: typeof Compass;
+    accent: string;
+    stats: string[];
+  }> = [
+    {
+      id: 'geologists',
+      titleUz: 'Geologlar',
+      subtitleUz: 'Razvedka va boy tomirlar',
+      level: game.kontora.geologistsLevel,
+      maxLevel: balance.kontora.rooms.geologists.maxLevel,
+      icon: Compass,
+      accent: 'text-sky-400 bg-sky-500/20',
+      stats: [
+        `Razvedka tezligi: x${mult.surveySpeedMultiplier.toFixed(2)}`,
+        `Boy tomir ehtimoli: ${Math.round(mult.richVeinChance * 100)}%`,
+      ],
+    },
+    {
+      id: 'managers',
+      titleUz: 'Menejerlar',
+      subtitleUz: 'Stansiyalarni avtomatlashtirish',
+      level: game.kontora.managersLevel,
+      maxLevel: balance.kontora.rooms.managers.maxLevel,
+      icon: Users,
+      accent: 'text-amber-400 bg-amber-500/20',
+      stats: [
+        game.kontora.managersLevel === 0
+          ? 'Avtomatlashtirish: Qulflangan'
+          : `Faol bosqich: ${
+              balance.kontora.rooms.managers.automationUnlocks[
+                Math.min(
+                  game.kontora.managersLevel - 1,
+                  balance.kontora.rooms.managers.automationUnlocks.length - 1,
+                )
+              ]?.labelUz
+            }`,
+        `Global samaradorlik: x${mult.globalEfficiencyMultiplier.toFixed(2)}`,
+      ],
+    },
+    {
+      id: 'sales',
+      titleUz: "Sotuv bo'limi",
+      subtitleUz: 'Oltin narxi va shartnomalar',
+      level: game.kontora.salesLevel,
+      maxLevel: balance.kontora.rooms.sales.maxLevel,
+      icon: BadgeDollarSign,
+      accent: 'text-emerald-400 bg-emerald-500/20',
+      stats: [
+        `Oltin narx multiplikatori: x${mult.salesPriceMultiplier.toFixed(2)}`,
+        game.kontora.salesBonusActive
+          ? 'Maxsus shartnoma bonusi: FAOL (+25%)'
+          : 'Davriy shartnoma bonusi: +25%',
+      ],
+    },
+    {
+      id: 'logistics',
+      titleUz: 'Logistika',
+      subtitleUz: 'Dala → Baza → Lab tashish',
+      level: game.kontora.logisticsLevel,
+      maxLevel: balance.kontora.rooms.logistics.maxLevel,
+      icon: Truck,
+      accent: 'text-orange-400 bg-orange-500/20',
+      stats: [
+        `Yuk mashinalari: ${mult.truckCount} ta • Sig'im: ${mult.truckCapacity}`,
+        `Tashish tezligi: ${Math.round(mult.truckSpeed)} km/s`,
+      ],
+    },
+  ];
+
+  return (
+    <div className="no-scrollbar flex h-full w-full flex-col gap-3 overflow-y-auto bg-slate-950 p-3">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveScene('world_map')}
+          className="metallic-panel flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200 active:scale-95"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-amber-400" />
+          Xarita
+        </button>
+        <div className="text-right">
+          <h1 className="text-sm font-extrabold text-amber-300">
+            3. Kontora (Bosh Ofis)
+          </h1>
+          <p className="text-[10px] text-slate-400">
+            Kompaniya bo'limlarini oching va kuchaytiring
+          </p>
+        </div>
+      </div>
+
+      {/* Cutaway HQ Building Blueprint Frame */}
+      <div className="rounded-2xl border-2 border-slate-700/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 p-2.5 shadow-2xl">
+        {/* Roof Banner */}
+        <div className="mb-2.5 flex items-center justify-between rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+          <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+            OLTIN IMPERIYASI HQ
+          </span>
+          <span className="text-[10px] font-bold text-slate-300">
+            4 ta bo'lim
+          </span>
+        </div>
+
+        {/* 4 Distinct Cutaway Room Cards */}
+        <div className="space-y-2.5">
+          {rooms.map((room) => {
+            const Icon = room.icon;
+            const cost = getKontoraRoomUpgradeCost(game, room.id);
+            const isLocked = room.level === 0;
+            const isMaxed = cost === null;
+            const canAfford = cost !== null && game.cash >= cost;
+
+            return (
+              <div
+                key={room.id}
+                className={`rounded-2xl border p-3 transition ${
+                  isLocked
+                    ? 'border-slate-700/80 bg-slate-900/60'
+                    : 'metallic-panel border-slate-600/60'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                        isLocked
+                          ? 'bg-slate-800 text-slate-500'
+                          : room.accent
+                      }`}
+                    >
+                      {isLocked ? (
+                        <Lock className="h-5 w-5" />
+                      ) : (
+                        <Icon className="h-5 w-5" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="text-sm font-extrabold text-white">
+                          {room.titleUz}
+                        </h2>
+                        <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-black text-amber-300">
+                          {isLocked ? 'Qulflangan' : `Lv.${room.level}/${room.maxLevel}`}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400">
+                        {room.subtitleUz}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Stat Bonuses */}
+                <div className="mt-2.5 space-y-1 rounded-xl bg-slate-950/75 px-2.5 py-2 text-[11px] text-slate-200">
+                  {room.stats.map((line) => (
+                    <p key={line} className="font-medium">
+                      • {line}
+                    </p>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isMaxed}
+                  onClick={() => upgradeKontoraRoom(room.id)}
+                  className={`mt-2.5 w-full rounded-xl py-2.5 text-xs font-extrabold transition active:scale-95 ${
+                    isMaxed
+                      ? 'bg-slate-800 text-slate-500'
+                      : isLocked
+                        ? canAfford
+                          ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                          : 'border border-amber-500/40 bg-slate-900 text-amber-300'
+                        : canAfford
+                          ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                          : 'border border-slate-700 bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  {isMaxed
+                    ? 'Maksimal daraja (MAX)'
+                    : isLocked
+                      ? `Bo'limni ochish (${formatMoney(cost)})`
+                      : `Kuchaytirish Lv.${room.level + 1} (${formatMoney(cost)})`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
