@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "version": "0.1.0",
+    "currencySymbol": "$",
+    "tickIntervalMs": 100,
+    "offlineMaxHours": 8,
+    "offlineEfficiency": 0.75,
+    "goldSpotPricePerGram": 85
+  },
+  "startingState": {
+    "cash": 1200,
+    "drillingRigs": 1,
+    "openSiteId": "site_qizilqum_edge",
+    "coreCuttingBroken": true,
+    "crushingBroken": true,
+    "warehouseLevel": 1,
+    "ownsLab": false
+  },
+  "softLockProtection": {
+    "emergencyRawCoreSellPrice": 18,
+    "emergencySellBatchSize": 5,
+    "minCashWarningThreshold": 120
+  },
+  "formulas": {
+    "baseEnvelopeValueUsd": 38,
+    "referenceGradeGt": 2.5,
+    "assaySamplesRequiredForReport": 4,
+    "upgradeCostGrowthMode": "exponential"
+  },
+  "stations": {
+    "warehouse": {
+      "id": "warehouse",
+      "nameUz": "Markaziy Kern Ombori",
+      "startsBroken": false,
+      "repairCost": 0,
+      "baseCapacity": 40,
+      "capacityPerLevel": 25,
+      "upgrade": {
+        "baseCost": 220,
+        "costMultiplier": 1.48,
+        "maxLevel": 15
+      }
+    },
+    "coreCutting": {
+      "id": "coreCutting",
+      "nameUz": "Kern Kesish Sexi",
+      "startsBroken": true,
+      "repairCost": 350,
+      "baseCycleSeconds": 6.0,
+      "baseBatchSize": 2,
+      "baseQualityMultiplier": 1.0,
+      "upgrades": {
+        "speed": {
+          "baseCost": 240,
+          "costMultiplier": 1.52,
+          "bonusPerLevel": 0.12,
+          "maxLevel": 15
+        },
+        "capacity": {
+          "baseCost": 280,
+          "costMultiplier": 1.58,
+          "bonusPerLevel": 1,
+          "maxLevel": 12
+        },
+        "quality": {
+          "baseCost": 320,
+          "costMultiplier": 1.62,
+          "bonusPerLevel": 0.05,
+          "maxLevel": 10
+        }
+      }
+    },
+    "crushing": {
+      "id": "crushing",
+      "nameUz": "2-Bosqichli Maydalash Sexi",
+      "startsBroken": true,
+      "repairCost": 500,
+      "stages": {
+        "jawCrusher": {
+          "nameUz": "Jag'li Maydalagich",
+          "cycleShare": 0.45
+        },
+        "pulverizer": {
+          "nameUz": "Pulverizator",
+          "cycleShare": 0.55
+        }
+      },
+      "baseCycleSeconds": 8.0,
+      "baseBatchSize": 2,
+      "baseQualityMultiplier": 1.0,
+      "upgrades": {
+        "speed": {
+          "baseCost": 300,
+          "costMultiplier": 1.54,
+          "bonusPerLevel": 0.12,
+          "maxLevel": 15
+        },
+        "capacity": {
+          "baseCost": 360,
+          "costMultiplier": 1.6,
+          "bonusPerLevel": 1,
+          "maxLevel": 12
+        },
+        "quality": {
+          "baseCost": 420,
+          "costMultiplier": 1.65,
+          "bonusPerLevel": 0.06,
+          "maxLevel": 10
+        }
+      }
+    }
+  },
+  "drillingRigs": {
+    "startingCount": 1,
+    "maxCount": 6,
+    "purchaseCosts": [0, 1800, 5500, 16000, 48000, 140000],
+    "baseMetersPerSecond": 1.2,
+    "coreYieldPerMeters": 5,
+    "speedUpgrade": {
+      "baseCost": 400,
+      "costMultiplier": 1.55,
+      "bonusPerLevel": 0.18,
+      "maxLevel": 15
+    }
+  },
+  "worldMapSites": [
+    {
+      "id": "site_qizilqum_edge",
+      "nameUz": "Qizilqum Chekkasi",
+      "regionUz": "Navoiy viloyati",
+      "mapPosition": { "x": 28, "y": 64 },
+      "startsUnlocked": true,
+      "purchaseCost": 0,
+      "surveyCost": 150,
+      "surveySeconds": 12,
+      "targetDepthMeters": 60,
+      "gradeRangeGt": { "min": 1.8, "max": 3.2 },
+      "quarryOpenCost": 900,
+      "baseQuarryIncomePerSec": 12,
+      "truckRouteDistance": 100
+    },
+    {
+      "id": "site_zarafshon_terrace",
+      "nameUz": "Zarafshon Terrasasi",
+      "regionUz": "Zarafshon vodiysi",
+      "mapPosition": { "x": 62, "y": 56 },
+      "startsUnlocked": false,
+      "purchaseCost": 1400,
+      "surveyCost": 450,
+      "surveySeconds": 20,
+      "targetDepthMeters": 110,
+      "gradeRangeGt": { "min": 2.6, "max": 4.8 },
+      "quarryOpenCost": 2800,
+      "baseQuarryIncomePerSec": 36,
+      "truckRouteDistance": 135
+    },
+    {
+      "id": "site_nurota_ridge",
+      "nameUz": "Nurota Tizmasi",
+      "regionUz": "Nurota tog'lari",
+      "mapPosition": { "x": 38, "y": 42 },
+      "startsUnlocked": false,
+      "purchaseCost": 5200,
+      "surveyCost": 1200,
+      "surveySeconds": 30,
+      "targetDepthMeters": 180,
+      "gradeRangeGt": { "min": 3.8, "max": 6.8 },
+      "quarryOpenCost": 9500,
+      "baseQuarryIncomePerSec": 115,
+      "truckRouteDistance": 170
+    },
+    {
+      "id": "site_olmaliq_belt",
+      "nameUz": "Olmaliq Kamarlari",
+      "regionUz": "Toshkent viloyati",
+      "mapPosition": { "x": 74, "y": 34 },
+      "startsUnlocked": false,
+      "purchaseCost": 18500,
+      "surveyCost": 3500,
+      "surveySeconds": 45,
+      "targetDepthMeters": 280,
+      "gradeRangeGt": { "min": 5.0, "max": 9.2 },
+      "quarryOpenCost": 32000,
+      "baseQuarryIncomePerSec": 360,
+      "truckRouteDistance": 210
+    },
+    {
+      "id": "site_chotqol_fault",
+      "nameUz": "Chotqol Yoriqlari",
+      "regionUz": "Chotqol tizmasi",
+      "mapPosition": { "x": 54, "y": 20 },
+      "startsUnlocked": false,
+      "purchaseCost": 65000,
+      "surveyCost": 10000,
+      "surveySeconds": 60,
+      "targetDepthMeters": 420,
+      "gradeRangeGt": { "min": 6.8, "max": 12.5 },
+      "quarryOpenCost": 110000,
+      "baseQuarryIncomePerSec": 1150,
+      "truckRouteDistance": 260
+    },
+    {
+      "id": "site_muruntov_deep",
+      "nameUz": "Muruntov Chuqurligi",
+      "regionUz": "Markaziy Qizilqum",
+      "mapPosition": { "x": 22, "y": 14 },
+      "startsUnlocked": false,
+      "purchaseCost": 240000,
+      "surveyCost": 32000,
+      "surveySeconds": 90,
+      "targetDepthMeters": 650,
+      "gradeRangeGt": { "min": 9.5, "max": 18.0 },
+      "quarryOpenCost": 420000,
+      "baseQuarryIncomePerSec": 3800,
+      "truckRouteDistance": 320
+    }
+  ],
+  "laboratory": {
+    "externalContracts": [
+      {
+        "id": "tier_budget",
+        "nameUz": "Arzon Ekspress-Tahlil",
+        "feePerBatch": 120,
+        "batchSize": 4,
+        "cycleSeconds": 28,
+        "accuracyRange": { "min": 0.72, "max": 0.88 },
+        "payoutMultiplier": 0.85
+      },
+      {
+        "id": "tier_standard",
+        "nameUz": "Standart Geokimyo",
+        "feePerBatch": 320,
+        "batchSize": 6,
+        "cycleSeconds": 16,
+        "accuracyRange": { "min": 0.86, "max": 0.96 },
+        "payoutMultiplier": 1.0
+      },
+      {
+        "id": "tier_certified",
+        "nameUz": "Sertifikatlangan Oltin Tahlili",
+        "feePerBatch": 750,
+        "batchSize": 8,
+        "cycleSeconds": 9,
+        "accuracyRange": { "min": 0.95, "max": 1.05 },
+        "payoutMultiplier": 1.18
+      }
+    ],
+    "ownLab": {
+      "nameUz": "Shaxsiy Assay Laboratoriyasi",
+      "purchaseCost": 12500,
+      "feePerBatch": 0,
+      "baseBatchSize": 8,
+      "batchSizePerLevel": 2,
+      "baseCycleSeconds": 6.5,
+      "speedBonusPerLevel": 0.14,
+      "baseAccuracyRange": { "min": 0.98, "max": 1.12 },
+      "accuracyBonusPerLevel": 0.04,
+      "upgrade": {
+        "baseCost": 3200,
+        "costMultiplier": 1.6,
+        "maxLevel": 12
+      }
+    }
+  },
+  "kontora": {
+    "rooms": {
+      "geologists": {
+        "id": "geologists",
+        "nameUz": "Geologlar Bo'limi",
+        "unlockCost": 600,
+        "upgradeBaseCost": 500,
+        "upgradeCostMultiplier": 1.55,
+        "maxLevel": 10,
+        "surveySpeedBonusPerLevel": 0.15,
+        "richVeinChanceBase": 0.08,
+        "richVeinChancePerLevel": 0.035,
+        "richVeinMultiplier": 1.45
+      },
+      "managers": {
+        "id": "managers",
+        "nameUz": "Menejerlar Bo'limi",
+        "unlockCost": 1100,
+        "upgradeBaseCost": 900,
+        "upgradeCostMultiplier": 1.65,
+        "maxLevel": 6,
+        "automationUnlocks": [
+          { "level": 1, "feature": "auto_core_cutting", "labelUz": "Avto Kern Kesish" },
+          { "level": 2, "feature": "auto_crushing", "labelUz": "Avto 2-Bosqichli Maydalash" },
+          { "level": 3, "feature": "auto_logistics", "labelUz": "Avto Logistika Jo'natish" },
+          { "level": 4, "feature": "auto_lab_submit", "labelUz": "Avto Laboratoriya Tahlili" },
+          { "level": 5, "feature": "auto_quarry_collect", "labelUz": "Avto Karyer Yig'imi" },
+          { "level": 6, "feature": "global_efficiency_20", "labelUz": "+20% Global Unumdorlik" }
+        ]
+      },
+      "sales": {
+        "id": "sales",
+        "nameUz": "Savdo Bo'limi",
+        "unlockCost": 1800,
+        "upgradeBaseCost": 1200,
+        "upgradeCostMultiplier": 1.6,
+        "maxLevel": 12,
+        "goldPriceMultiplierPerLevel": 0.12,
+        "contractBonusIntervalSeconds": 180,
+        "contractBonusMultiplier": 1.25
+      },
+      "logistics": {
+        "id": "logistics",
+        "nameUz": "Logistika Bo'limi",
+        "unlockCost": 750,
+        "upgradeBaseCost": 600,
+        "upgradeCostMultiplier": 1.52,
+        "maxLevel": 12,
+        "baseTruckCount": 1,
+        "truckUnlockLevels": [1, 4, 8, 12],
+        "baseTruckSpeed": 65,
+        "speedBonusPerLevel": 0.14,
+        "baseTruckCapacity": 6,
+        "capacityPerLevel": 3
+      }
+    }
+  }
+}

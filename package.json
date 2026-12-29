@@ -1,0 +1,42 @@
+{
+  "name": "oltin-imperiyasi-tycoon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Oltin Imperiyasi — Mobile-first (9:16 portrait) 2.5D Idle Tycoon game about building a gold exploration empire.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "cap:sync": "npm run build && npx cap sync"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon.git"
+  },
+  "keywords": ["idle-tycoon", "game", "react", "typescript", "capacitor", "zustand"],
+  "bugs": {
+    "url": "https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon/issues"
+  },
+  "homepage": "https://github.com/behruzmardonoff-lab/oltin-imperiyasi-tycoon#readme",
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
