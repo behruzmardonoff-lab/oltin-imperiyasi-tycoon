@@ -1,3 +1,4 @@
+import { useEffect, useRef, type MouseEvent } from 'react';
 import {
   ArrowLeft,
   Compass,
@@ -20,6 +21,7 @@ import {
 } from '@/core';
 import { useGameStore } from '@/store';
 import { formatMoney, formatRate } from '@/utils/format';
+import { emitBurst, emitFloatingText, emitGoldenFlash } from '@/utils/fxBus';
 
 export function FieldSiteScene() {
   const game = useGameStore((s) => s.game);
@@ -33,9 +35,65 @@ export function FieldSiteScene() {
   const upgradeDrillingRigSpeed = useGameStore((s) => s.upgradeDrillingRigSpeed);
   const openGoldQuarry = useGameStore((s) => s.openGoldQuarry);
 
+  const rigSpriteRef = useRef<HTMLDivElement | null>(null);
+  const prevCoresRef = useRef<number>(0);
+  const prevCompletedRef = useRef<boolean>(false);
+
   const siteId = selectedSiteId ?? balance.startingState.openSiteId;
   const siteCfg = getSiteConfig(siteId) ?? balance.worldMapSites[0];
   const site = game.sites[siteCfg.id];
+
+  const isActivelyDrilling =
+    Boolean(site) && site.status === 'drilling' && site.assignedRigCount > 0;
+  const isDepthComplete =
+    Boolean(site) && site.drilledMeters >= siteCfg.targetDepthMeters;
+
+  // Continuous dirt/rock & water mist particles while drilling rig piston runs
+  useEffect(() => {
+    if (!isActivelyDrilling) return;
+    const timer = setInterval(() => {
+      const box = rigSpriteRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const cx = box.left + box.width * 0.5;
+      const cy = box.top + box.height * 0.78;
+      emitBurst('dust', cx, cy, 4);
+      emitBurst('mist', cx, cy - 4, 2);
+    }, 340);
+    return () => clearInterval(timer);
+  }, [isActivelyDrilling]);
+
+  // Emit +1 kern floating text when a new raw core is produced at this site
+  useEffect(() => {
+    if (!site) return;
+    if (site.rawCoresAtSite > prevCoresRef.current) {
+      const box = rigSpriteRef.current?.getBoundingClientRect();
+      if (box) {
+        emitFloatingText(
+          '+1 kern',
+          box.left + box.width * 0.5,
+          box.top + 6,
+          '#fbbf24',
+          1,
+        );
+      }
+    }
+    prevCoresRef.current = site.rawCoresAtSite;
+  }, [site?.rawCoresAtSite, site]);
+
+  // Golden flash burst when drilling reaches targetDepthMeters
+  useEffect(() => {
+    if (isDepthComplete && !prevCompletedRef.current) {
+      emitGoldenFlash();
+      const box = rigSpriteRef.current?.getBoundingClientRect();
+      if (box) {
+        const cx = box.left + box.width * 0.5;
+        const cy = box.top + box.height * 0.5;
+        emitBurst('gold', cx, cy, 18);
+        emitFloatingText('Chuqurlik 100% ★', cx, cy - 12, '#fde047', 1.15);
+      }
+    }
+    prevCompletedRef.current = isDepthComplete;
+  }, [isDepthComplete]);
 
   if (!site) return null;
 
@@ -70,8 +128,16 @@ export function FieldSiteScene() {
     site.latestAssayReport !== null;
 
   const quarryIncome = getSiteQuarryIncomePerSec(game, siteCfg.id);
-  const isActivelyDrilling =
-    site.status === 'drilling' && site.assignedRigCount > 0;
+
+  const handleOpenQuarry = (e: MouseEvent) => {
+    const res = openGoldQuarry(siteCfg.id);
+    if (res.ok) {
+      emitGoldenFlash();
+      emitBurst('gold', e.clientX, e.clientY, 20);
+      emitBurst('coin', e.clientX, e.clientY, 8);
+      emitFloatingText('KARER OCHILDI! ★', e.clientX, e.clientY - 18, '#fde047', 1.25);
+    }
+  };
 
   return (
     <div className="no-scrollbar flex h-full w-full flex-col gap-3 overflow-y-auto bg-slate-950 p-3">
@@ -93,10 +159,13 @@ export function FieldSiteScene() {
         </div>
       </div>
 
-      {/* Site Hero Card with 2.5D Isometric Sprite */}
+      {/* Site Hero Card with 2.5D Isometric Sprite & Live Piston Drill */}
       <div className="gold-card rounded-2xl p-3.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-amber-500/30 bg-slate-950/60 p-1.5">
+          <div
+            ref={rigSpriteRef}
+            className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-amber-500/30 bg-slate-950/60 p-1.5"
+          >
             <img
               src={
                 site.status === 'quarry_active'
@@ -108,7 +177,7 @@ export function FieldSiteScene() {
                 site.status === 'locked'
                   ? 'sprite-broken'
                   : isActivelyDrilling
-                    ? 'sprite-bob-drill'
+                    ? 'piston-drill'
                     : ''
               }`}
             />
@@ -346,7 +415,7 @@ export function FieldSiteScene() {
             <button
               type="button"
               disabled={!canOpenQuarry}
-              onClick={() => openGoldQuarry(siteCfg.id)}
+              onClick={handleOpenQuarry}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none active:scale-95"
             >
               <Pickaxe className="h-4 w-4" />

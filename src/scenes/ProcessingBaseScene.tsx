@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import {
   ArrowLeft,
   Cog,
@@ -24,6 +24,7 @@ import {
   previewStationUpgradeBulk,
   type BuyAmountMode,
 } from '@/utils/format';
+import { emitBurst, emitFloatingText, emitGoldenFlash } from '@/utils/fxBus';
 
 type SelectedBuilding = 'warehouse' | 'coreCutting' | 'crushing';
 
@@ -34,8 +35,9 @@ export function ProcessingBaseScene() {
   const upgradeWarehouse = useGameStore((s) => s.upgradeWarehouse);
   const upgradeStationBulk = useGameStore((s) => s.upgradeStationBulk);
   const sellRawCore = useGameStore((s) => s.sellRawCore);
+  const boostWorkshopCycle = useGameStore((s) => s.boostWorkshopCycle);
 
-  // Default to first broken workshop for immediate bankrupt-start flow, otherwise Warehouse
+  const yardRef = useRef<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState<SelectedBuilding>(() =>
     game.coreCutting.broken
       ? 'coreCutting'
@@ -44,6 +46,8 @@ export function ProcessingBaseScene() {
         : 'warehouse',
   );
   const [buyMode, setBuyMode] = useState<BuyAmountMode>('x1');
+  const [popPad, setPopPad] = useState<SelectedBuilding | null>(null);
+  const [yardShake, setYardShake] = useState(false);
 
   const warehouseCap = getWarehouseCapacity(game.warehouse.level);
   const warehouseUsed = getWarehouseUsedSlots(game.warehouse);
@@ -59,6 +63,15 @@ export function ProcessingBaseScene() {
 
   const cuttingStats = getCoreCuttingStats(game);
   const crushingStats = getCrushingStats(game);
+
+  const cuttingRunning = !game.coreCutting.broken && game.coreCutting.activeBatch > 0;
+  const crushingRunning =
+    !game.crushing.broken &&
+    (game.crushing.jawActiveBatch > 0 || game.crushing.pulverizerActiveBatch > 0);
+
+  const belt1Active = !game.coreCutting.broken && (game.warehouse.rawCores > 0 || cuttingRunning);
+  const belt2Active = !game.crushing.broken && (game.warehouse.cutCores > 0 || crushingRunning);
+  const belt3Active = !game.crushing.broken && (game.warehouse.envelopes > 0 || crushingRunning);
 
   const cuttingPct =
     game.coreCutting.activeBatch > 0
@@ -88,6 +101,91 @@ export function ProcessingBaseScene() {
         )
       : 0;
 
+  // Continuous live sparks, blue mist (Core Cutting) & dust puffs (2-Stage Crushing)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const yard = yardRef.current;
+      if (!yard) return;
+      const rect = yard.getBoundingClientRect();
+      const st = useGameStore.getState().game;
+
+      if (!st.coreCutting.broken && st.coreCutting.activeBatch > 0) {
+        const cx = rect.left + rect.width * 0.2;
+        const cy = rect.top + rect.height * 0.63;
+        emitBurst('spark', cx, cy, 4);
+        emitBurst('mist', cx + 4, cy + 4, 2);
+      }
+
+      if (
+        !st.crushing.broken &&
+        (st.crushing.jawActiveBatch > 0 || st.crushing.pulverizerActiveBatch > 0)
+      ) {
+        const rx = rect.left + rect.width * 0.81;
+        const ry = rect.top + rect.height * 0.64;
+        emitBurst('dust', rx, ry, 4);
+        if (Math.random() < 0.45) {
+          emitBurst('gold', rx - 6, ry - 6, 3);
+        }
+      }
+    }, 380);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const triggerPadPop = (pad: SelectedBuilding) => {
+    setPopPad(pad);
+    setTimeout(() => setPopPad((prev) => (prev === pad ? null : prev)), 260);
+  };
+
+  const handlePadClick = (pad: SelectedBuilding, e: MouseEvent) => {
+    setSelected(pad);
+    triggerPadPop(pad);
+
+    if (pad === 'coreCutting' && cuttingRunning) {
+      if (boostWorkshopCycle('coreCutting')) {
+        setYardShake(true);
+        emitBurst('spark', e.clientX, e.clientY, 10);
+        emitBurst('mist', e.clientX, e.clientY, 3);
+        emitFloatingText('+Tez!', e.clientX, e.clientY - 14, '#38bdf8', 1.05);
+        setTimeout(() => setYardShake(false), 160);
+      }
+    } else if (pad === 'crushing' && crushingRunning) {
+      if (boostWorkshopCycle('crushing')) {
+        setYardShake(true);
+        emitBurst('spark', e.clientX, e.clientY, 9);
+        emitBurst('dust', e.clientX, e.clientY, 5);
+        emitFloatingText('+Tez!', e.clientX, e.clientY - 14, '#fbbf24', 1.05);
+        setTimeout(() => setYardShake(false), 160);
+      }
+    }
+  };
+
+  const handleRepair = (stationId: StationId, e: MouseEvent) => {
+    const res = repairStation(stationId);
+    if (res.ok) {
+      setYardShake(true);
+      emitGoldenFlash();
+      emitBurst('spark', e.clientX, e.clientY, 16);
+      emitBurst('gold', e.clientX, e.clientY, 12);
+      emitFloatingText("TA'MIRLANDI!", e.clientX, e.clientY - 18, '#fb923c', 1.2);
+      setTimeout(() => setYardShake(false), 180);
+    }
+  };
+
+  const handleEmergencySell = (e: MouseEvent) => {
+    const res = sellRawCore();
+    if (res.ok) {
+      const cashGain =
+        balance.softLockProtection.emergencyRawCoreSellPrice *
+        Math.min(
+          balance.softLockProtection.emergencySellBatchSize,
+          game.warehouse.rawCores,
+        );
+      emitBurst('coin', e.clientX, e.clientY, 5);
+      emitFloatingText(`+$${cashGain}`, e.clientX, e.clientY - 16, '#4ade80', 1.05);
+    }
+  };
+
   const renderUpgradeRow = (
     stationId: StationId,
     kind: StationUpgradeKind,
@@ -109,7 +207,13 @@ export function ProcessingBaseScene() {
         <button
           type="button"
           disabled={preview.isMaxed}
-          onClick={() => upgradeStationBulk(stationId, kind, buyMode)}
+          onClick={(e) => {
+            const bought = upgradeStationBulk(stationId, kind, buyMode);
+            if (bought > 0) {
+              emitBurst('gold', e.clientX, e.clientY, 8);
+              emitFloatingText(`+${bought} Lv`, e.clientX, e.clientY - 14, '#4ade80', 1);
+            }
+          }}
           className={`shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition active:scale-95 ${
             preview.isMaxed
               ? 'bg-slate-800 text-slate-500'
@@ -127,9 +231,16 @@ export function ProcessingBaseScene() {
   };
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-slate-950">
+    <div
+      className={`flex h-full w-full flex-col overflow-hidden bg-slate-950 ${
+        yardShake ? 'micro-shake' : ''
+      }`}
+    >
       {/* Top 2.5D Isometric Industrial Compound Canvas */}
-      <div className="relative h-[290px] shrink-0 overflow-hidden border-b border-amber-500/30 bg-slate-900">
+      <div
+        ref={yardRef}
+        className="relative h-[290px] shrink-0 overflow-hidden border-b border-amber-500/30 bg-slate-900"
+      >
         <img
           src={SPRITES.baseYardBg}
           alt="Qayta Ishlash Bazasi"
@@ -137,6 +248,91 @@ export function ProcessingBaseScene() {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_62%] select-none"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-transparent to-slate-950/70" />
+
+        {/* Animated Moving Conveyor Belts + Sliding Core Boxes & Envelopes */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
+        >
+          {/* Belt 1: Warehouse -> Core Cutting */}
+          <path
+            id="belt-wh-cut"
+            d="M 48 45 Q 32 50, 22 64"
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeOpacity="0.65"
+          />
+          <path
+            d="M 48 45 Q 32 50, 22 64"
+            fill="none"
+            stroke={belt1Active ? '#38bdf8' : '#64748b'}
+            strokeWidth="1.2"
+            strokeDasharray="2.5 2"
+            className={belt1Active ? 'conveyor-dash' : ''}
+          />
+          {belt1Active && (
+            <rect width="3.4" height="2.4" rx="0.6" fill="#d97706" stroke="#fef3c7" strokeWidth="0.4">
+              <animateMotion dur="1.8s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#belt-wh-cut" />
+              </animateMotion>
+            </rect>
+          )}
+
+          {/* Belt 2: Core Cutting -> 2-Stage Crushing */}
+          <path
+            id="belt-cut-crush"
+            d="M 24 68 Q 51 74, 77 68"
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeOpacity="0.65"
+          />
+          <path
+            d="M 24 68 Q 51 74, 77 68"
+            fill="none"
+            stroke={belt2Active ? '#f59e0b' : '#64748b'}
+            strokeWidth="1.2"
+            strokeDasharray="2.5 2"
+            className={belt2Active ? 'conveyor-dash' : ''}
+          />
+          {belt2Active && (
+            <rect width="3.4" height="2.4" rx="0.6" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="0.4">
+              <animateMotion dur="2.1s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#belt-cut-crush" />
+              </animateMotion>
+            </rect>
+          )}
+
+          {/* Belt 3: 2-Stage Crushing -> Gate (Envelopes exiting toward Lab) */}
+          <path
+            id="belt-crush-lab"
+            d="M 80 70 Q 74 84, 62 96"
+            fill="none"
+            stroke="#0f172a"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeOpacity="0.6"
+          />
+          <path
+            d="M 80 70 Q 74 84, 62 96"
+            fill="none"
+            stroke={belt3Active ? '#22c55e' : '#64748b'}
+            strokeWidth="1.2"
+            strokeDasharray="2.4 1.8"
+            className={belt3Active ? 'conveyor-dash' : ''}
+          />
+          {belt3Active && (
+            <rect width="3.4" height="2.6" rx="0.5" fill="#fde047" stroke="#f59e0b" strokeWidth="0.45">
+              <animateMotion dur="1.7s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#belt-crush-lab" />
+              </animateMotion>
+            </rect>
+          )}
+        </svg>
 
         {/* Overlay Header */}
         <div className="absolute inset-x-2.5 top-2 z-20 flex items-center justify-between gap-2">
@@ -172,12 +368,14 @@ export function ProcessingBaseScene() {
         {/* CENTER PAD: Core Sample Warehouse */}
         <button
           type="button"
-          onClick={() => setSelected('warehouse')}
+          onClick={(e) => handlePadClick('warehouse', e)}
           style={{ left: '51%', top: '43%' }}
           className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center active:scale-95"
         >
           <div
             className={`relative rounded-2xl p-1 transition ${
+              popPad === 'warehouse' ? 'squash-pop' : ''
+            } ${
               selected === 'warehouse'
                 ? 'ring-2 ring-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.45)]'
                 : ''
@@ -194,15 +392,17 @@ export function ProcessingBaseScene() {
           </span>
         </button>
 
-        {/* LEFT PAD: Core Cutting Workshop */}
+        {/* LEFT PAD: Core Cutting Workshop (tap rapidly while running to boost!) */}
         <button
           type="button"
-          onClick={() => setSelected('coreCutting')}
+          onClick={(e) => handlePadClick('coreCutting', e)}
           style={{ left: '20%', top: '66%' }}
           className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center active:scale-95"
         >
           <div
             className={`relative rounded-2xl p-1 transition ${
+              popPad === 'coreCutting' ? 'squash-pop' : ''
+            } ${
               selected === 'coreCutting'
                 ? 'ring-2 ring-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.45)]'
                 : ''
@@ -214,8 +414,8 @@ export function ProcessingBaseScene() {
               className={`h-20 w-20 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)] transition group-hover:scale-105 ${
                 game.coreCutting.broken
                   ? 'sprite-broken'
-                  : game.coreCutting.activeBatch > 0
-                    ? 'sprite-work-hum'
+                  : cuttingRunning
+                    ? 'saw-vibrate'
                     : ''
               }`}
             />
@@ -227,20 +427,22 @@ export function ProcessingBaseScene() {
             </span>
           ) : (
             <span className="-mt-1 whitespace-nowrap rounded-full border border-sky-400/50 bg-slate-950/90 px-2 py-0.5 text-[9px] font-extrabold text-sky-300 shadow backdrop-blur-sm">
-              Kesish {cuttingPct}%
+              Kesish {cuttingPct}%{cuttingRunning ? ' ⚡' : ''}
             </span>
           )}
         </button>
 
-        {/* RIGHT PAD: 2-Stage Crushing Workshop */}
+        {/* RIGHT PAD: 2-Stage Crushing Workshop (tap rapidly while running to boost!) */}
         <button
           type="button"
-          onClick={() => setSelected('crushing')}
+          onClick={(e) => handlePadClick('crushing', e)}
           style={{ left: '81%', top: '66%' }}
           className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center active:scale-95"
         >
           <div
             className={`relative rounded-2xl p-1 transition ${
+              popPad === 'crushing' ? 'squash-pop' : ''
+            } ${
               selected === 'crushing'
                 ? 'ring-2 ring-amber-400 bg-amber-500/15 shadow-[0_0_20px_rgba(245,158,11,0.45)]'
                 : ''
@@ -252,9 +454,8 @@ export function ProcessingBaseScene() {
               className={`h-20 w-20 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.9)] transition group-hover:scale-105 ${
                 game.crushing.broken
                   ? 'sprite-broken'
-                  : game.crushing.jawActiveBatch > 0 ||
-                      game.crushing.pulverizerActiveBatch > 0
-                    ? 'sprite-work-hum'
+                  : crushingRunning
+                    ? 'crusher-shake'
                     : ''
               }`}
             />
@@ -266,7 +467,7 @@ export function ProcessingBaseScene() {
             </span>
           ) : (
             <span className="-mt-1 whitespace-nowrap rounded-full border border-emerald-400/50 bg-slate-950/90 px-2 py-0.5 text-[9px] font-extrabold text-emerald-300 shadow backdrop-blur-sm">
-              Maydalash {Math.max(jawPct, pulvPct)}%
+              Maydalash {Math.max(jawPct, pulvPct)}%{crushingRunning ? ' ⚡' : ''}
             </span>
           )}
         </button>
@@ -331,7 +532,13 @@ export function ProcessingBaseScene() {
               <button
                 type="button"
                 disabled={warehouseUpgradeCost === null}
-                onClick={() => upgradeWarehouse()}
+                onClick={(e) => {
+                  const res = upgradeWarehouse();
+                  if (res.ok) {
+                    emitBurst('gold', e.clientX, e.clientY, 10);
+                    emitFloatingText('Sig‘im +25', e.clientX, e.clientY - 14, '#4ade80', 1);
+                  }
+                }}
                 className="rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-slate-950 disabled:bg-slate-800 disabled:text-slate-500 active:scale-95"
               >
                 {warehouseUpgradeCost !== null
@@ -381,7 +588,7 @@ export function ProcessingBaseScene() {
             {game.warehouse.rawCores > 0 && (
               <button
                 type="button"
-                onClick={() => sellRawCore()}
+                onClick={handleEmergencySell}
                 className="mt-3 w-full rounded-xl border border-orange-500/50 bg-orange-950/45 py-2.5 text-xs font-bold text-orange-200 active:scale-95"
               >
                 Favqulodda xom kern sotish ($
@@ -412,7 +619,7 @@ export function ProcessingBaseScene() {
                   <p className="text-[11px] text-slate-400">
                     {game.coreCutting.broken
                       ? "Buzuq holatda — ta'mirlash talab etiladi"
-                      : `Faol • Navbat: ${game.warehouse.rawCores} xom kern`}
+                      : `Faol • Tezlashtirish uchun binoga bosing`}
                   </p>
                 </div>
               </div>
@@ -426,7 +633,7 @@ export function ProcessingBaseScene() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => repairStation('coreCutting')}
+                  onClick={(e) => handleRepair('coreCutting', e)}
                   className="repair-glow mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-black text-slate-950 active:scale-95"
                 >
                   <Wrench className="h-4 w-4" />
@@ -492,7 +699,7 @@ export function ProcessingBaseScene() {
                 <p className="text-[11px] text-slate-400">
                   {game.crushing.broken
                     ? "Buzuq holatda — Jag'li maydalagich + Pulverizator"
-                    : `Faol • Navbat: ${game.warehouse.cutCores} kesilgan kern`}
+                    : `Faol • Tezlashtirish uchun binoga bosing`}
                 </p>
               </div>
             </div>
@@ -506,7 +713,7 @@ export function ProcessingBaseScene() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => repairStation('crushing')}
+                  onClick={(e) => handleRepair('crushing', e)}
                   className="repair-glow mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-sm font-black text-slate-950 active:scale-95"
                 >
                   <Wrench className="h-4 w-4" />

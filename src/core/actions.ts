@@ -473,3 +473,47 @@ export function sellRawCore(
     sites: nextSites,
   });
 }
+
+/**
+ * Rapid-tap manual speed boost on a repaired, actively running workshop.
+ * Advances active cycle progress immediately so player taps speed up production.
+ */
+export function boostWorkshopCycle(
+  state: GameState,
+  stationId: StationId,
+  boostSeconds: number = 0.85,
+): ActionResult {
+  if (stationId === 'coreCutting') {
+    if (state.coreCutting.broken) return fail(state, 'station_is_broken');
+    if (state.coreCutting.activeBatch <= 0) return fail(state, 'station_idle');
+    return ok({
+      ...state,
+      coreCutting: {
+        ...state.coreCutting,
+        progressSec: state.coreCutting.progressSec + boostSeconds,
+      },
+    });
+  }
+
+  if (state.crushing.broken) return fail(state, 'station_is_broken');
+  if (
+    state.crushing.jawActiveBatch <= 0 &&
+    state.crushing.pulverizerActiveBatch <= 0
+  ) {
+    return fail(state, 'station_idle');
+  }
+  return ok({
+    ...state,
+    crushing: {
+      ...state.crushing,
+      jawProgressSec:
+        state.crushing.jawActiveBatch > 0
+          ? state.crushing.jawProgressSec + boostSeconds
+          : state.crushing.jawProgressSec,
+      pulverizerProgressSec:
+        state.crushing.pulverizerActiveBatch > 0
+          ? state.crushing.pulverizerProgressSec + boostSeconds
+          : state.crushing.pulverizerProgressSec,
+    },
+  });
+}
