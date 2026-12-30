@@ -1,17 +1,13 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { balance } from '@/core';
 import { startAutoSave, stopAutoSave, useGameStore } from '@/store';
-import {
-  FieldSiteScene,
-  KontoraScene,
-  LaboratoryScene,
-  ProcessingBaseScene,
-  WorldMapScene,
-} from '@/scenes';
+import { World3DCanvas } from '@/three/World3DCanvas';
+import type { BaseSubStation, InteractTarget } from '@/three/worldLayout';
 import { TopHud } from '@/components/TopHud';
 import { BottomNav } from '@/components/BottomNav';
+import { WorldBottomSheet } from '@/components/WorldBottomSheet';
 import { OfflineModal } from '@/components/OfflineModal';
 import { GameModals } from '@/components/GameModals';
 import { ToastContainer } from '@/components/ToastContainer';
@@ -19,9 +15,15 @@ import { FxCanvas } from '@/components/FxCanvas';
 
 export function App() {
   const activeScene = useGameStore((s) => s.activeScene);
+  const selectedSiteId = useGameStore((s) => s.selectedSiteId);
+  const setActiveScene = useGameStore((s) => s.setActiveScene);
+  const selectSite = useGameStore((s) => s.selectSite);
   const tick = useGameStore((s) => s.tick);
   const loadFromStorage = useGameStore((s) => s.loadFromStorage);
   const saveToStorage = useGameStore((s) => s.saveToStorage);
+
+  const [baseSub, setBaseSub] = useState<BaseSubStation>('coreCutting');
+  const [focusSeq, setFocusSeq] = useState(0);
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
@@ -50,39 +52,80 @@ export function App() {
     };
   }, [loadFromStorage, saveToStorage, tick]);
 
-  const renderScene = () => {
-    switch (activeScene) {
-      case 'field_site':
-        return <FieldSiteScene />;
-      case 'processing_base':
-        return <ProcessingBaseScene />;
-      case 'laboratory':
-        return <LaboratoryScene />;
-      case 'kontora':
-        return <KontoraScene />;
-      case 'world_map':
-      default:
-        return <WorldMapScene />;
-    }
-  };
+  const handleSelect3DTarget = useCallback(
+    (target: InteractTarget) => {
+      if (target.kind === 'site') {
+        selectSite(target.siteId);
+      } else if (target.kind === 'base') {
+        if (target.sub) {
+          setBaseSub(target.sub);
+        }
+        setActiveScene('processing_base');
+      } else if (target.kind === 'lab') {
+        setActiveScene('laboratory');
+      } else if (target.kind === 'kontora') {
+        setActiveScene('kontora');
+      }
+      setFocusSeq((n) => n + 1);
+    },
+    [selectSite, setActiveScene],
+  );
+
+  const handleQuickJump = useCallback(
+    (scene: 'world_map' | 'processing_base' | 'laboratory' | 'kontora') => {
+      if (scene === 'world_map') {
+        selectSite(null);
+      } else {
+        if (scene === 'processing_base') {
+          const st = useGameStore.getState().game;
+          setBaseSub(
+            st.coreCutting.broken
+              ? 'coreCutting'
+              : st.crushing.broken
+                ? 'crushing'
+                : 'warehouse',
+          );
+        }
+        setActiveScene(scene);
+      }
+      setFocusSeq((n) => n + 1);
+    },
+    [selectSite, setActiveScene],
+  );
 
   return (
-    <div className="flex h-dvh w-full items-center justify-center bg-[#040812]">
-      <div className="relative flex h-full w-full max-w-[430px] flex-col overflow-hidden border-x border-slate-800/80 bg-slate-950 shadow-2xl">
-        <TopHud />
-        <main className="relative min-h-0 flex-1 overflow-hidden">
-          {renderScene()}
-        </main>
-        <BottomNav />
-        <FxCanvas
-          showClouds={
-            activeScene === 'world_map' || activeScene === 'processing_base'
-          }
+    <div className="relative h-dvh w-full overflow-hidden bg-sky-200 select-none">
+      {/* Full-Screen Live 60 FPS 3D Low-Poly World */}
+      <div className="absolute inset-0">
+        <World3DCanvas
+          onSelectTarget={handleSelect3DTarget}
+          onBaseSubSelect={setBaseSub}
+          focusRequest={{
+            scene: activeScene,
+            siteId: selectedSiteId,
+            seq: focusSeq,
+          }}
         />
-        <ToastContainer />
-        <GameModals />
-        <OfflineModal />
       </div>
+
+      {/* Sleek Floating HUD Overlay (70%+ of screen stays open 3D world) */}
+      <div className="pointer-events-none relative z-10 mx-auto flex h-full w-full max-w-[480px] flex-col justify-between">
+        <TopHud />
+
+        <div className="flex flex-col">
+          <WorldBottomSheet
+            baseSub={baseSub}
+            onBaseSubChange={setBaseSub}
+            onClose={() => handleQuickJump('world_map')}
+          />
+          <BottomNav onQuickJump={handleQuickJump} />
+        </div>
+      </div>
+
+      <FxCanvas showClouds={false} />
+      <ToastContainer />
+      <GameModals />
+      <OfflineModal />
     </div>
   );
 }
