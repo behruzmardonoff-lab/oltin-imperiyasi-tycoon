@@ -1,87 +1,99 @@
-import { ClipboardList, Map, Settings, Zap } from 'lucide-react';
+import { Building2, Factory, FlaskConical, Map, Zap } from 'lucide-react';
 import { useGameStore } from '@/store';
-import { getStoryQuests } from '@/utils/quests';
 
-export function BottomNav() {
+interface BottomNavProps {
+  onQuickJump: (scene: 'world_map' | 'processing_base' | 'laboratory' | 'kontora') => void;
+}
+
+export function BottomNav({ onQuickJump }: BottomNavProps) {
   const activeScene = useGameStore((s) => s.activeScene);
-  const activeModal = useGameStore((s) => s.activeModal);
   const boostRemainingSec = useGameStore((s) => s.boostRemainingSec);
   const game = useGameStore((s) => s.game);
-  const setActiveScene = useGameStore((s) => s.setActiveScene);
-  const setActiveModal = useGameStore((s) => s.setActiveModal);
   const activateBoost2x = useGameStore((s) => s.activateBoost2x);
 
-  const quests = getStoryQuests(game);
-  const completedCount = quests.filter((q) => q.completed).length;
+  const baseNeedsRepair = game.coreCutting.broken || game.crushing.broken;
 
   return (
-    <nav className="z-30 shrink-0 border-t border-slate-700/80 bg-slate-950/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md">
-      <div className="grid grid-cols-4 gap-1.5">
+    <nav className="pointer-events-auto z-30 shrink-0 px-2 pt-1 pb-[max(0.45rem,env(safe-area-inset-bottom))]">
+      <div className="grid grid-cols-5 gap-1 rounded-2xl border border-slate-700/70 bg-slate-950/80 p-1 shadow-xl backdrop-blur-md">
         {/* Xarita */}
         <button
           type="button"
-          onClick={() => setActiveScene('world_map')}
-          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold transition active:scale-95 ${
-            activeScene === 'world_map' && activeModal === 'none'
-              ? 'border border-amber-500/60 bg-amber-500/20 text-amber-300'
-              : 'border border-slate-800 bg-slate-900/90 text-slate-300'
+          onClick={() => onQuickJump('world_map')}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+            activeScene === 'world_map'
+              ? 'border border-amber-400/70 bg-amber-500/25 text-amber-300'
+              : 'text-slate-300 hover:bg-slate-800/70'
           }`}
         >
-          <Map className="h-4 w-4" />
+          <Map className="h-3.5 w-3.5" />
           <span>Xarita</span>
         </button>
 
-        {/* Vazifalar */}
+        {/* 1. Baza */}
         <button
           type="button"
-          onClick={() =>
-            setActiveModal(activeModal === 'quests' ? 'none' : 'quests')
-          }
-          className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold transition active:scale-95 ${
-            activeModal === 'quests'
-              ? 'border border-amber-500/60 bg-amber-500/20 text-amber-300'
-              : 'border border-slate-800 bg-slate-900/90 text-slate-300'
+          onClick={() => onQuickJump('processing_base')}
+          className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+            activeScene === 'processing_base'
+              ? 'border border-amber-400/70 bg-amber-500/25 text-amber-300'
+              : 'text-slate-300 hover:bg-slate-800/70'
           }`}
         >
-          <ClipboardList className="h-4 w-4" />
-          <span>Vazifalar</span>
-          <span className="absolute top-1 right-1.5 rounded-full bg-slate-800 px-1 text-[9px] font-bold text-amber-400">
-            {completedCount}/{quests.length}
-          </span>
+          <Factory className="h-3.5 w-3.5" />
+          <span>1. Baza</span>
+          {baseNeedsRepair && (
+            <span className="absolute top-1 right-1.5 h-2 w-2 rounded-full bg-orange-500" />
+          )}
+        </button>
+
+        {/* 2. Lab */}
+        <button
+          type="button"
+          onClick={() => onQuickJump('laboratory')}
+          className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+            activeScene === 'laboratory'
+              ? 'border border-sky-400/70 bg-sky-500/25 text-sky-300'
+              : 'text-slate-300 hover:bg-slate-800/70'
+          }`}
+        >
+          <FlaskConical className="h-3.5 w-3.5" />
+          <span>2. Lab</span>
+          {game.laboratory.envelopesInLab > 0 && (
+            <span className="absolute top-0.5 right-1 rounded-full bg-amber-400 px-1 text-[8px] font-black text-slate-950">
+              {game.laboratory.envelopesInLab}
+            </span>
+          )}
+        </button>
+
+        {/* 3. Kontora */}
+        <button
+          type="button"
+          onClick={() => onQuickJump('kontora')}
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
+            activeScene === 'kontora'
+              ? 'border border-emerald-400/70 bg-emerald-500/25 text-emerald-300'
+              : 'text-slate-300 hover:bg-slate-800/70'
+          }`}
+        >
+          <Building2 className="h-3.5 w-3.5" />
+          <span>3. Kontora</span>
         </button>
 
         {/* 2x Boost */}
         <button
           type="button"
           onClick={activateBoost2x}
-          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold transition active:scale-95 ${
+          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition active:scale-95 ${
             boostRemainingSec > 0
               ? 'border border-emerald-400/70 bg-emerald-500/25 text-emerald-300'
-              : 'border border-amber-500/50 bg-gradient-to-b from-amber-500/25 to-amber-600/15 text-amber-300'
+              : 'border border-amber-500/45 bg-amber-500/20 text-amber-300'
           }`}
         >
-          <Zap className="h-4 w-4" />
+          <Zap className="h-3.5 w-3.5" />
           <span>
-            {boostRemainingSec > 0
-              ? `2x (${Math.ceil(boostRemainingSec)}s)`
-              : '2x Boost'}
+            {boostRemainingSec > 0 ? `${Math.ceil(boostRemainingSec)}s` : '2x Boost'}
           </span>
-        </button>
-
-        {/* Sozlamalar */}
-        <button
-          type="button"
-          onClick={() =>
-            setActiveModal(activeModal === 'settings' ? 'none' : 'settings')
-          }
-          className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-bold transition active:scale-95 ${
-            activeModal === 'settings'
-              ? 'border border-amber-500/60 bg-amber-500/20 text-amber-300'
-              : 'border border-slate-800 bg-slate-900/90 text-slate-300'
-          }`}
-        >
-          <Settings className="h-4 w-4" />
-          <span>Sozlamalar</span>
         </button>
       </div>
     </nav>
