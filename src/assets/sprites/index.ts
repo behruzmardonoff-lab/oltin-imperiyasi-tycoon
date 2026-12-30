@@ -6,6 +6,7 @@ import crusherTwoStageSprite from './crusher_two_stage.png';
 import drillingRigSprite from './drilling_rig.png';
 import goldQuarrySprite from './gold_quarry.png';
 import kontoraHqSprite from './kontora_hq.png';
+import worldMapBg from './world_map_bg.jpg';
 
 export const SPRITES = {
   drillingRig: drillingRigSprite,
@@ -16,4 +17,5 @@ export const SPRITES = {
   kontoraHq: kontoraHqSprite,
   coreTruck: coreTruckSprite,
   goldQuarry: goldQuarrySprite,
+  worldMapBg,
 } as const;
