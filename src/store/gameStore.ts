@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   assignRig,
   balance,
+  boostWorkshopCycle,
   buyDrillingRig,
   buyOwnLab,
   buySite,
@@ -32,6 +33,7 @@ import {
 } from '@/core';
 import type { SceneId } from '@/scenes';
 import { translateErrorUz, type BuyAmountMode } from '@/utils/format';
+import { emitBurst, emitFloatingText } from '@/utils/fxBus';
 import { playSfx, type SfxKind } from '@/utils/sfx';
 
 export const SAVE_STORAGE_KEY = 'oltin_imperiyasi_save_v1';
@@ -104,6 +106,7 @@ export interface GameStoreState {
   openGoldQuarry: (siteId: string) => ActionResult;
   upgradeKontoraRoom: (roomId: KontoraRoomId) => ActionResult;
   sellRawCore: (amount?: number) => ActionResult;
+  boostWorkshopCycle: (stationId: StationId) => boolean;
 
   // Persistence
   saveToStorage: (nowMs?: number) => boolean;
@@ -177,6 +180,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const latest = nextGame.laboratory.reports[0];
         if (latest) {
           triggerSfx('goldDiscovery');
+          emitBurst('coin', 0.5, 0.45, 7, true);
+          emitBurst('gold', 0.5, 0.45, 12, true);
+          emitFloatingText(
+            `${latest.gradeGt.toFixed(1)} g/t ★ +$${Math.round(latest.payoutUsd)}`,
+            0.5,
+            0.42,
+            '#fde047',
+            1.15,
+            true,
+          );
           pushToast(
             `Tahlil tayyor: ${latest.gradeGt.toFixed(2)} g/t (+$${latest.payoutUsd.toFixed(0)})`,
             'success',
@@ -293,6 +306,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       applyAction(upgradeKontoraRoom(get().game, roomId), "Kontora bo'limi rivojlantirildi!", 'upgrade'),
     sellRawCore: (amount) =>
       applyAction(sellRawCore(get().game, amount), 'Xom kernlar favqulodda sotildi!', 'tap'),
+    boostWorkshopCycle: (stationId) => {
+      const res = boostWorkshopCycle(get().game, stationId);
+      if (res.ok) {
+        set({ game: res.state });
+        triggerSfx('tap');
+        return true;
+      }
+      return false;
+    },
 
     saveToStorage: (nowMs = Date.now()) => {
       const storage = getSafeStorage();

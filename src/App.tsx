@@ -15,6 +15,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { OfflineModal } from '@/components/OfflineModal';
 import { GameModals } from '@/components/GameModals';
 import { ToastContainer } from '@/components/ToastContainer';
+import { FxCanvas } from '@/components/FxCanvas';
 
 export function App() {
   const activeScene = useGameStore((s) => s.activeScene);
@@ -73,6 +74,11 @@ export function App() {
           {renderScene()}
         </main>
         <BottomNav />
+        <FxCanvas
+          showClouds={
+            activeScene === 'world_map' || activeScene === 'processing_base'
+          }
+        />
         <ToastContainer />
         <GameModals />
         <OfflineModal />

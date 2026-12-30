@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import {
   ArrowLeft,
   BadgeDollarSign,
@@ -16,13 +16,16 @@ import {
 } from '@/core';
 import { useGameStore } from '@/store';
 import { formatMoney } from '@/utils/format';
+import { emitBurst, emitFloatingText } from '@/utils/fxBus';
 
 export function KontoraScene() {
   const game = useGameStore((s) => s.game);
   const setActiveScene = useGameStore((s) => s.setActiveScene);
   const upgradeKontoraRoom = useGameStore((s) => s.upgradeKontoraRoom);
 
+  const canvasRef = useRef<HTMLDivElement | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<KontoraRoomId>('geologists');
+  const [popRoom, setPopRoom] = useState<KontoraRoomId | null>(null);
   const mult = getKontoraMultipliers(game);
 
   const rooms: Array<{
@@ -33,6 +36,7 @@ export function KontoraScene() {
     maxLevel: number;
     icon: typeof Compass;
     accent: string;
+    pulseColor: string;
     hotspot: { x: number; y: number };
     stats: string[];
   }> = [
@@ -44,6 +48,7 @@ export function KontoraScene() {
       maxLevel: balance.kontora.rooms.geologists.maxLevel,
       icon: Compass,
       accent: 'text-sky-400 bg-sky-500/20',
+      pulseColor: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]',
       hotspot: { x: 36, y: 34 },
       stats: [
         `Razvedka tezligi: x${mult.surveySpeedMultiplier.toFixed(2)}`,
@@ -58,6 +63,7 @@ export function KontoraScene() {
       maxLevel: balance.kontora.rooms.managers.maxLevel,
       icon: Users,
       accent: 'text-amber-400 bg-amber-500/20',
+      pulseColor: 'bg-amber-400 shadow-[0_0_8px_#fbbf24]',
       hotspot: { x: 69, y: 46 },
       stats: [
         game.kontora.managersLevel === 0
@@ -81,6 +87,7 @@ export function KontoraScene() {
       maxLevel: balance.kontora.rooms.logistics.maxLevel,
       icon: Truck,
       accent: 'text-orange-400 bg-orange-500/20',
+      pulseColor: 'bg-orange-400 shadow-[0_0_8px_#fb923c]',
       hotspot: { x: 25, y: 72 },
       stats: [
         `Yuk mashinalari: ${mult.truckCount} ta • Sig'im: ${mult.truckCapacity}`,
@@ -95,6 +102,7 @@ export function KontoraScene() {
       maxLevel: balance.kontora.rooms.sales.maxLevel,
       icon: BadgeDollarSign,
       accent: 'text-emerald-400 bg-emerald-500/20',
+      pulseColor: 'bg-emerald-400 shadow-[0_0_8px_#4ade80]',
       hotspot: { x: 74, y: 76 },
       stats: [
         `Oltin narx multiplikatori: x${mult.salesPriceMultiplier.toFixed(2)}`,
@@ -105,6 +113,32 @@ export function KontoraScene() {
     },
   ];
 
+  const handleRoomUpgrade = (
+    room: (typeof rooms)[number],
+    e: MouseEvent,
+  ) => {
+    e.stopPropagation();
+    const res = upgradeKontoraRoom(room.id);
+    if (res.ok) {
+      setPopRoom(room.id);
+      setTimeout(() => setPopRoom((prev) => (prev === room.id ? null : prev)), 280);
+      emitBurst('gold', e.clientX, e.clientY, 14);
+      emitFloatingText(
+        room.level === 0 ? 'OCHILDI! ★' : `Lv.${room.level + 1} ★`,
+        e.clientX,
+        e.clientY - 16,
+        '#fde047',
+        1.15,
+      );
+      const box = canvasRef.current?.getBoundingClientRect();
+      if (box) {
+        const hx = box.left + (room.hotspot.x / 100) * box.width;
+        const hy = box.top + (room.hotspot.y / 100) * box.height;
+        emitBurst('gold', hx, hy, 12);
+      }
+    }
+  };
+
   // Show selected room first for one-hand thumb convenience, followed by the rest
   const orderedRooms = [
     ...rooms.filter((r) => r.id === selectedRoom),
@@ -114,7 +148,10 @@ export function KontoraScene() {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-slate-950">
       {/* Cutaway HQ Isometric Visual Canvas with 4 Interactive Room Hotspots */}
-      <div className="relative h-[275px] shrink-0 overflow-hidden border-b border-amber-500/30 bg-slate-900">
+      <div
+        ref={canvasRef}
+        className="relative h-[275px] shrink-0 overflow-hidden border-b border-amber-500/30 bg-slate-900"
+      >
         <img
           src={SPRITES.kontoraInteriorBg}
           alt="Oltin Imperiyasi Kontora"
@@ -151,11 +188,11 @@ export function KontoraScene() {
               onClick={() => setSelectedRoom(room.id)}
               style={{ left: `${room.hotspot.x}%`, top: `${room.hotspot.y}%` }}
               className={`absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition active:scale-95 ${
-                isSelected ? 'scale-105' : 'opacity-95 hover:scale-105'
-              }`}
+                popRoom === room.id ? 'squash-pop' : ''
+              } ${isSelected ? 'scale-105' : 'opacity-95 hover:scale-105'}`}
             >
               <div
-                className={`flex items-center gap-1 rounded-full border px-2 py-1 shadow-lg backdrop-blur-sm ${
+                className={`relative flex items-center gap-1 rounded-full border px-2 py-1 shadow-lg backdrop-blur-sm ${
                   isSelected
                     ? 'border-amber-300 bg-amber-500 text-slate-950 shadow-amber-500/40'
                     : isLocked
@@ -163,6 +200,12 @@ export function KontoraScene() {
                       : 'border-amber-400/60 bg-slate-950/90 text-white'
                 }`}
               >
+                {/* Blinking Monitor / Activity Pulse LED inside unlocked rooms */}
+                {!isLocked && (
+                  <span
+                    className={`status-pulse-dot h-2 w-2 shrink-0 rounded-full ${room.pulseColor}`}
+                  />
+                )}
                 {isLocked ? (
                   <Lock className="h-3 w-3 shrink-0" />
                 ) : (
@@ -250,10 +293,7 @@ export function KontoraScene() {
               <button
                 type="button"
                 disabled={isMaxed}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  upgradeKontoraRoom(room.id);
-                }}
+                onClick={(e) => handleRoomUpgrade(room, e)}
                 className={`mt-2.5 w-full rounded-xl py-2.5 text-xs font-extrabold transition active:scale-95 ${
                   isMaxed
                     ? 'bg-slate-800 text-slate-500'

@@ -71,7 +71,10 @@ export function TopHud() {
         </div>
 
         {/* Cash + Passive Income */}
-        <div className="metallic-panel flex flex-1 items-center justify-between gap-1 rounded-xl px-2.5 py-1">
+        <div
+          data-hud-cash
+          className="metallic-panel flex flex-1 items-center justify-between gap-1 rounded-xl px-2.5 py-1"
+        >
           <div className="flex items-center gap-1.5">
             <Coins className="h-4 w-4 shrink-0 text-emerald-400" />
             <div className="leading-tight">
